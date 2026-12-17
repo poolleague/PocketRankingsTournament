@@ -1,11 +1,11 @@
 # Current Release Handoff
 
-Last verified: 2026-09-15 (America/New_York)
+Last verified: 2026-12-17 (America/New_York)
 
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/player-data-privacy`
+- Branch: `codex/account-player-registration-v1`
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -36,9 +36,10 @@ Last verified: 2026-09-15 (America/New_York)
 - Additive administration/history schema covering local accounts/roles,
   per-event assignments, consumed handoffs, status history, draw revisions,
   result revisions, and database-enforced audit immutability.
-- Real Account token consumption, organizer invitations, live cross-product
-  transport, real payments, DNS, SB, and Production remain deferred and require
-  their own approvals. Production administration fails closed meanwhile.
+- Player-only Account token consumption is implemented and disabled by default.
+  Organizer Account access, invitations, live cross-product transport, real
+  payments, DNS, SB, and Production remain deferred and require their own
+  approvals. Production administration fails closed meanwhile.
 - Owner approved the Tournament-only competition-operations phase on
   2026-09-13, including commit/push, while confirming Tournament DNS has not
   been updated and must remain out of scope.
@@ -80,11 +81,17 @@ Last verified: 2026-09-15 (America/New_York)
   and enforces unique hashes plus one non-revoked link per event.
 - Version 0.6.0 adds Account-directed, transactionally idempotent participant anonymization. Brackets and results remain intact under random installation-local deleted-player identities; Account links and reverse mappings are removed. Migration `006_player_data_anonymization.sql` adds keyed suppressions and non-identifying receipts.
 - Version 0.7.0 adds the disabled-by-default signed receiver, exact audience/installation/time verification, and unique token receipts. Live Account dispatch, acknowledgement persistence, retries, alerts, and explicit activation remain deferred.
+- Version 0.8.0 adds Account-verified self-registration for open competitions,
+  installation-bound five-minute player proofs, keyed one-time state and replay
+  receipts, PersonId-linked local participants, hashed local sessions, a player
+  registration dashboard, and migration `007_account_player_registration.sql`.
+  This flow is distinct from organizer entitlement and copies no contact,
+  credential, Account session, or payment data.
 
 ## Current validation
 
 - Release build: PASS, zero warnings/errors.
-- Focused automated tests: PASS, 62/62 using a separate output path so the local preview remained untouched.
+- Focused automated tests: PASS, 69/69.
 - Version 0.5.0 browser: activation reveals one copyable address and local QR,
   refresh removes the full code, anonymous viewing after sign-out PASS, 390px
   live/organizer layouts fit without document overflow, manual deactivation
@@ -103,9 +110,12 @@ Last verified: 2026-09-15 (America/New_York)
 - 390px Development role-selection and organizer dashboard layouts: PASS by
   rendered browser inspection; organizer document width remains within the
   viewport and the browser console has no errors.
-- PostgreSQL container/schema execution: unavailable because the local Docker
-  API did not return from an approved engine check on 2026-09-14. Do not treat
-  static schema/Compose validation as an executed migration.
+- PostgreSQL 17 container/schema execution: PASS through all seven migrations;
+  app restart reapplied the idempotent contracts and retained the database.
+- Player registration runtime: PASS with fictional identities and a memory-only
+  RSA key. The first proof returned 302 and atomically created one registration,
+  hashed session, proof receipt, audit entry, and consumed state; identical
+  replay returned the neutral problem view and did not add a registration.
 - Competition operations: automated create/register/publish/result/advance,
   stale-version refusal, correction boundary, registration lock, check-in field
   filtering, table assignment, completion prerequisites, and exact event/match
@@ -122,9 +132,9 @@ Last verified: 2026-09-15 (America/New_York)
   Tournament JSON in Development, and a Production process without PostgreSQL
   fails immediately.
 - Automated complete-field simulation passes for 3/4/5/8-player double
-  elimination and even/odd round robin pair coverage. Exact Docker migration,
-  container persistence, database-readiness failure, backup/restore, 0.4.0
-  phone viewport, and bounded load evidence remain required by
+  elimination and even/odd round robin pair coverage. Database-readiness
+  failure, protected backup/restore, the new player-registration phone/browser
+  matrix, accessibility inspection, and bounded load evidence remain required by
   `LAUNCH_CHECKLIST.md` before deployment review.
 
 ## Product intent

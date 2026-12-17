@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
+using PocketRankingsTournament.Controllers;
 using PocketRankingsTournament.Security;
 using PocketRankingsTournament.Services;
 
@@ -14,6 +16,9 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddControllersWithViews();
+        builder.Services.AddSingleton<TournamentPlayerAccessOptions>();
+        builder.Services.AddSingleton<TournamentPlayerAccessSecurity>();
+        builder.Services.AddSingleton<TournamentPlayerIdentityVerifier>();
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
@@ -29,6 +34,17 @@ public class Program
                 options.SlidingExpiration = false;
                 options.LoginPath = builder.Environment.IsDevelopment() ? "/development/access" : "/account-required";
                 options.AccessDeniedPath = "/access-denied";
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var handle = context.Principal?.FindFirst(PlayerAccessController.PlayerSessionClaim)?.Value;
+                    if (string.IsNullOrWhiteSpace(handle)) return;
+                    var store = context.HttpContext.RequestServices.GetRequiredService<IPlayerRegistrationStore>();
+                    if (await store.ValidateSessionAsync(handle, context.HttpContext.RequestAborted) is null)
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                };
             });
         builder.Services.AddAntiforgery(options =>
         {
@@ -63,12 +79,14 @@ public class Program
             builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
             builder.Services.AddHostedService<PostgresSchemaInitializer>();
             builder.Services.AddScoped<ITournamentStore, PostgresTournamentStore>();
+            builder.Services.AddScoped<IPlayerRegistrationStore, PostgresPlayerRegistrationStore>();
             builder.Services.AddHealthChecks().AddCheck<TournamentReadinessCheck>("tournament_database", tags: new[] { "ready" });
         }
         else if (builder.Environment.IsDevelopment())
         {
             // The fictional store keeps local design and automated work usable without pretending to be Production persistence.
             builder.Services.AddSingleton<ITournamentStore, DevelopmentTournamentStore>();
+            builder.Services.AddSingleton<IPlayerRegistrationStore, DisabledPlayerRegistrationStore>();
         }
         else
         {
@@ -77,6 +95,10 @@ public class Program
         }
 
         var app = builder.Build();
+        var playerAccess = app.Services.GetRequiredService<TournamentPlayerAccessOptions>();
+        if (playerAccess.ValidationError is { } playerAccessError) throw new InvalidOperationException(playerAccessError);
+        if (playerAccess.Enabled && string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Player registration requires the isolated Tournament PostgreSQL database.");
 
         // Configure the HTTP request pipeline.
         if (!app.Environment.IsDevelopment())

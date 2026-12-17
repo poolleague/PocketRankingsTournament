@@ -5,6 +5,8 @@
   round-robin topology with balanced seed, bye, and pair rotation handling.
 - `Security/TournamentAuthorization.cs` — Tournament-local roles, policies,
   and fail-closed entitlement checks.
+- `Security/TournamentPlayerAccess.cs` — installation-bound Account proof
+  verification plus purpose-separated keyed state/session hashing.
 - `Services/TournamentStore.cs` — PostgreSQL event/lifecycle/audit persistence
   plus the explicitly Development-only fictional store.
 - `Services/CompetitionOperationsStore.cs` — competition setup, local entrant
@@ -21,10 +23,15 @@
   that keeps a newly issued code out of cookies and durable storage.
 - `Services/PostgresSchemaInitializer.cs` — applies the idempotent checked-in
   migrations in filename order when a Tournament database is configured.
+- `Services/PlayerRegistrationStore.cs` — atomic Account-linked player
+  registration, replay consumption, local session validation, and dashboard
+  reads inside the isolated Tournament database.
 - `Controllers/TournamentsController.cs` — public directory, permanent event
   detail, and temporary anonymous live-link resolution.
 - `Controllers/OrganizerController.cs` — authenticated event creation,
   lifecycle, competition operations, retained history, and audit views.
+- `Controllers/PlayerAccessController.cs` — Account redirect/callback,
+  product-local player session, registration dashboard, and logout.
 - `Controllers/DevelopmentAccessController.cs` — fictional local role testing;
   every route returns 404 outside Development.
 - `Controllers/HelpController.cs` and `Views/Help/` — product-local operating
@@ -42,6 +49,10 @@
   downstream-reset evidence.
 - `Database/005_live_tournament_links.sql` — hashed, expiring, revocable
   venue-display locators with one active link per event.
+- `Database/006_player_data_anonymization.sql` — keyed opt-out suppression and
+  non-identifying anonymization receipts.
+- `Database/007_account_player_registration.sql` — one-time registration
+  state, proof receipts, Account-linked entrants, and hashed player sessions.
 - `.github/workflows/validate.yml` — bounded Release build, test, advisory, and
   isolated Compose validation.
 - `docs/AUTHORIZATION_AND_HISTORY.md` — durable role, entitlement, lifecycle,

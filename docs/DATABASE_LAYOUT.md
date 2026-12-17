@@ -1,6 +1,6 @@
 # PostgreSQL Database Layout
 
-Version: signed anonymization receiver 0.7.0 · updated 2026-09-15
+Version: Account player registration 0.8.0 · updated 2026-12-17
 
 Each client installation owns one isolated Tournament database. It shares no
 credential, volume, network, or table with League, Account, Player Profile, or
@@ -67,3 +67,13 @@ funds, execute charges, or claim that a displayed amount was paid unless the
 operator later records `paid_at` through an approved audited workflow.
 
 Migration `006_player_data_anonymization.sql` removes an opted-out person's Account link, replaces the participant public UUID/name, updates retained entrant labels without changing bracket/result foreign keys, and redacts matching audit identity. Version 0.7.0 extends the receipt with a unique directive token ID so replay is rejected independently from request idempotency; that token ID is not a person identifier. Keyed one-way suppressions and non-identifying receipts remain; no reverse mapping is stored. Subscription cancellation is separate: access disables immediately and platform automation must remove the isolated stack, database, and expired backups after 61 calendar days.
+
+Migration `007_account_player_registration.sql` adds keyed one-time
+registration-state hashes, purpose-labeled consumed handoff hashes,
+Account-linked competition registrations, and keyed local player-session
+hashes. `integ.account_registrations` references the existing verified
+`integ.person_links` row and enforces one Account-linked entrant per person and
+competition. Anonymization detaches that optional link while retaining the
+entrant and results, and deletes its product-local sessions. Raw state, signed
+proof, session handle, email, Account cookie, password, and payment data are
+never stored.

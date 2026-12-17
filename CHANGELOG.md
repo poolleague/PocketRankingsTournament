@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — Unreleased
+
+- Added verified Pocket Rankings Account self-registration for open singles competitions without copying email, credentials, Account sessions, or payment data.
+- Added an installation-bound five-minute RS256 player proof, keyed one-time registration state, replay receipts, and product-local hashed player sessions.
+- Added atomic PersonId linking, participant/entrant creation or reuse, a player registration dashboard, and a public registration call to action while preserving organizer-added walk-ins.
+- Added migration `007_account_player_registration.sql`, 69 Release tests, and security-negative coverage for wrong installation, purpose, access, expiry, malformed signed payloads, and tampering.
+- Preserved the existing player anonymization guarantee: Account-linked registrations detach from the removed identity link while product-local sessions are deleted and competitive results remain.
+- Proved migration idempotency and real PostgreSQL registration/replay behavior in a disposable isolated stack; no DNS, real email, payment provider, Sandbox, or Production activation occurred.
+
 ## 0.7.0 — Unreleased
 
 - Added a disabled-by-default internal receiver for Account-signed player anonymization directives.

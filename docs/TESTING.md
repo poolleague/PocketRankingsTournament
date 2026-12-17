@@ -7,7 +7,7 @@ dotnet build PocketRankingsTournament.slnx -c Release
 dotnet test PocketRankingsTournament.slnx -c Release --no-build
 ```
 
-The 62-test-case suite covers bracket validation, balanced seeding, propagated
+The 69-test-case suite covers bracket validation, balanced seeding, propagated
 odd-field byes, winner
 and loser routing, final/reset shape, unsupported-format refusal, directory
 classification, readable labels, the role matrix, fail-closed entitlement
@@ -25,13 +25,13 @@ formula-safe exports, explicit forfeit winners, derived completed placements,
 and exact event/match assignment behavior, temporary live-code generation and
 hashing, one-time disclosure, anonymous private-event viewing, rotation,
 revocation, archival shutdown, malformed-code refusal, local QR rendering, and
-the PostgreSQL live-link constraint contract. Version 0.6.0 additionally covers random readable deleted-player labels, idempotent privacy delivery, and anonymization schema safeguards. Version 0.7.0 verifies a valid signed directive and refuses disabled-receiver, wrong-audience, wrong-installation, and expired-token attempts.
+the PostgreSQL live-link constraint contract. Version 0.6.0 additionally covers random readable deleted-player labels, idempotent privacy delivery, and anonymization schema safeguards. Version 0.7.0 verifies a valid signed directive and refuses disabled-receiver, wrong-audience, wrong-installation, and expired-token attempts. Version 0.8.0 accepts only a current Account proof bound to the exact Tournament installation and `player_free` registration purpose, while rejecting wrong-installation, wrong-purpose, wrong-access, expired, and tampered proofs. Schema checks require keyed state, hashed sessions, one Account registration per person/competition, and no email or password fields.
 
 Runtime checks must additionally verify anonymous organizer denial, Owner and
 Tournament Director mutation access, Scorekeeper mutation denial, CSRF failure,
 private-draft non-disclosure, a complete draft-to-archive history flow, and
 desktop/390px layouts, Help, print styling, and CSV downloads. Docker validation
-must apply all six PostgreSQL migrations
+must apply all seven PostgreSQL migrations
 twice, verify constraints/triggers/indexes including unique privacy token receipts, call `/health`, and prove database
 state survives an application-container restart before deployment review.
 The operational walkthrough must create a competition, register at least four
@@ -45,6 +45,14 @@ Live-link runtime validation must also prove the raw code is absent from the
 database and audit output, old addresses fail after rotation, expired,
 revoked, and archived addresses return the same 404, and the activation,
 copy, and QR controls are usable by keyboard at desktop and 390px phone widths.
+
+The 2026-12-17 disposable PostgreSQL 17 walkthrough applied migrations 001–007,
+reapplied them after an app restart, returned healthy status on the isolated
+network, and atomically created an Account registration, hashed local session,
+one-time proof receipt, audit entry, and consumed state. A bounded client then
+proved the first proof returned 302 and incremented registration count, while
+the identical replay returned the neutral problem page and left the count
+unchanged. All identities and keys were fictional and memory-only.
 
 The GitHub workflow repeats Release build, tests, dependency advisories, and
 Compose configuration on pushes and pull requests. It is evidence only and

@@ -19,7 +19,7 @@ different Compose projects with different credentials, volumes, and networks.
    `healthy`. A Production process without `TournamentDatabase` must fail to
    start rather than serve fictional state.
 6. Confirm the initializer applied `001_initial_schema.sql` through
-   `006_player_data_anonymization.sql`; apply all six a second time and verify they
+   `007_account_player_registration.sql`; apply all seven a second time and verify they
    succeed without changing retained records.
 7. Create a fictional Development tournament, restart only the application
    container, and verify the tournament, lifecycle history, and audit evidence
@@ -29,7 +29,8 @@ different Compose projects with different credentials, volumes, and networks.
 
 Migrations `002_administration_history.sql`,
 `003_competition_operations.sql`, `004_launch_operations.sql`, and
-`005_live_tournament_links.sql`, and `006_player_data_anonymization.sql` are additive.
+`005_live_tournament_links.sql`, `006_player_data_anonymization.sql`, and
+`007_account_player_registration.sql` are additive.
 Their forward-recovery
 path is to correct and reapply the idempotent migration; it must not drop
 history tables after they contain records. Before any future schema deployment,
@@ -45,7 +46,11 @@ PostgreSQL service exposes no host port. Production exposes no local
 administrator login. Administrative authorization
 must remain unavailable there until the separate Account handoff is approved
 and configured. The reverse proxy must preserve the original HTTPS scheme and
-host so one-time live addresses and QR codes use the public origin. No Sandbox,
+host so one-time live addresses and QR codes use the public origin. Player
+registration remains disabled unless its exact Account connect URL,
+installation key, Account public key, and distinct base64 hash key are
+supplied. Enabling it does not enable organizer access or a payment provider.
+No Sandbox,
 DNS, Caddy route, secret, or Production deployment is approved for version
-0.7.0. DNS has not been updated for Tournament. Follow
+0.8.0. DNS has not been updated for Tournament. Follow
 `LAUNCH_CHECKLIST.md`; passing code checks does not authorize deployment.

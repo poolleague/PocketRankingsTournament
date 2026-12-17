@@ -1,6 +1,6 @@
 # Authorization, Entitlement, And History Contract
 
-Version: Tournament 0.7.0 · 2026-09-15
+Version: Tournament 0.8.0 · 2026-12-17
 
 ## Product boundary
 
@@ -17,9 +17,22 @@ operational while every organizer policy fails closed until Account identity
 is approved. Development-only role selection uses fictional identities and is
 unreachable outside Development.
 
-## Future Account handoff boundary
+## Account player-registration boundary
 
-The later Account phase must provide a short-lived, signed, single-purpose
+Version 0.8.0 implements a player-only Account handoff independently from
+organizer authorization. Tournament creates a random ten-minute state bound to
+one open event and competition. Account returns a five-minute RS256 proof by
+form POST with fixed issuer, Tournament audience, player-registration purpose,
+`player_free` access, installation key, PersonId, display name, issue/expiry,
+and token ID. Tournament verifies every field locally, consumes keyed state and
+token hashes once, creates or reuses only the explicit PersonId link, and
+issues a product-local hashed 24-hour session. It receives no email, password,
+Account session, or payment state. Existing public views and registrations do
+not depend on Account availability.
+
+## Future organizer Account boundary
+
+The later organizer phase must provide a short-lived, signed, single-purpose
 handoff containing issuer, Tournament audience, target installation, `PersonId`,
 token identifier, issue/expiry times, and a current Tournament entitlement.
 Tournament must validate all fields and the signature, hash and atomically

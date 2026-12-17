@@ -13,6 +13,7 @@ public static class TournamentRoles
 
 public static class TournamentPolicies
 {
+    public const string PlayerAccess = "tournament.player.access";
     public const string ViewOperations = "tournament.operations.view";
     public const string ManageTournaments = "tournament.manage";
     public const string RecordScores = "tournament.scores.record";
@@ -73,6 +74,8 @@ public static class TournamentAuthorization
     // Centralizes the role matrix so controller attributes cannot drift into competing permission rules.
     public static void Configure(AuthorizationOptions options)
     {
+        options.AddPolicy(TournamentPolicies.PlayerAccess, policy =>
+            policy.RequireClaim("identity_source", "pocketrankings-account"));
         options.AddPolicy(TournamentPolicies.ViewOperations, policy =>
         {
             RequireCurrentEntitlement(policy);
