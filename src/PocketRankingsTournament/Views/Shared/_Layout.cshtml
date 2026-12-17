@@ -1,6 +1,7 @@
 @inject IWebHostEnvironment HostEnvironment
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var isAccountPlayer = User.HasClaim("identity_source", "pocketrankings-account");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -28,11 +29,19 @@
                 <a class="@(controller == "Help" ? "active" : null)" aria-current="@(controller == "Help" ? "page" : null)" href="/help">Help</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <h2>Operations</h2>
-                    <a class="@(controller == "Organizer" ? "active" : null)" aria-current="@(controller == "Organizer" ? "page" : null)" href="/organizer">Organizer</a>
-                    @if (User.IsInRole("owner"))
+                    @if (isAccountPlayer)
                     {
-                        <a href="/organizer/access">Access</a>
+                        <h2>Player</h2>
+                        <a class="@(controller == "PlayerAccess" ? "active" : null)" aria-current="@(controller == "PlayerAccess" ? "page" : null)" href="/player/registrations">My registrations</a>
+                    }
+                    else
+                    {
+                        <h2>Operations</h2>
+                        <a class="@(controller == "Organizer" ? "active" : null)" aria-current="@(controller == "Organizer" ? "page" : null)" href="/organizer">Organizer</a>
+                        @if (User.IsInRole("owner"))
+                        {
+                            <a href="/organizer/access">Access</a>
+                        }
                     }
                 }
                 else if (HostEnvironment.IsDevelopment())
@@ -45,7 +54,7 @@
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <span>@User.Identity.Name</span>
-                    <form method="post" action="/sign-out">
+                    <form method="post" action="@(isAccountPlayer ? "/player/logout" : "/sign-out")">
                         @Html.AntiForgeryToken()
                         <button class="link-button" type="submit">Sign out</button>
                     </form>

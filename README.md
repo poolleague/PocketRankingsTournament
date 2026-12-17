@@ -17,8 +17,9 @@ Matches `PoolLeagueWeb`'s layout: the actual project lives under
 
 The application now includes a public tournament surface plus Tournament-local
 administration, retained history, competition setup, entrant registration,
-versioned draw publication, score entry, and bracket advancement on
-`codex/player-data-privacy`.
+versioned draw publication, score entry, bracket advancement, and
+Account-verified player self-registration on
+`codex/account-player-registration-v1`.
 Development provides fictional Owner, Tournament Director, and Scorekeeper
 identities for permission testing. Production administration deliberately fails
 closed until the separate Account identity handoff receives approval; this repo
@@ -42,6 +43,14 @@ working under a random installation-local “Deleted player …” label and no
 reverse mapping remains. Version 0.7.0 adds a disabled-by-default receiver that
 verifies short-lived Account signatures, exact purpose/audience/installation,
 and replay tokens. Live Account dispatch and receiver activation remain gated.
+
+Version 0.8.0 adds a separate player-only Account handoff. A verified player
+can register for an open competition, receive a Tournament-local session, and
+view their registrations. Identity is linked only through Account's PersonId;
+email, credentials, Account sessions, and payment state never enter Tournament.
+Organizer-added walk-ins remain valid and are never matched by name. Player
+registration is disabled until an installation's exact Account callback and
+verification keys are configured.
 
 Start with `docs/OPERATIONS.md` for the tournament-day workflow and
 `docs/LAUNCH_CHECKLIST.md` for the remaining environment decisions and launch

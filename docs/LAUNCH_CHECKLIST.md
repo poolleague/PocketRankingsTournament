@@ -1,6 +1,6 @@
 # Tournament Launch Checklist
 
-Version: 0.7.0 candidate · updated 2026-09-15
+Version: 0.8.0 candidate · updated 2026-12-17
 
 Passing this checklist provides evidence for an owner launch decision. It does
 not itself authorize DNS, secrets, Sandbox, Production, tags, or a public
@@ -8,9 +8,13 @@ GitHub Release.
 
 ## Decisions and external prerequisites
 
-- [ ] Approve the durable Account token contract: issuer, Tournament audience,
-  installation binding, signing-key storage and rotation, expiry, replay,
-  outage behavior, and revocation.
+- [x] Approve the initial player-registration Account token contract: issuer,
+  Tournament audience, installation binding, five-minute expiry, replay,
+  outage behavior, and local-session revocation.
+- [ ] Approve Production signing-key storage, rollover overlap, and rotation
+  operations before activating the receiver publicly.
+- [x] Implement disabled-by-default verified player registration, keyed state,
+  replay receipt, local session, and Account-linked entrant creation.
 - [x] Implement the disabled-by-default signed receiver and replay-resistant receipt contract.
 - [ ] Approve the exact private receiver destination and explicitly activate it with controlled key distribution.
 - [ ] Implement and validate Account acknowledgement persistence, retries/dead-letter handling, and operational alerts.
@@ -31,7 +35,7 @@ GitHub Release.
   tests; the dependency advisory scan reports no vulnerable packages.
 - [ ] Compose configuration resolves with a process-only fictional validation
   password and exposes PostgreSQL on no host port.
-- [ ] All migrations `001` through `006` apply twice to a fresh isolated
+- [ ] All migrations `001` through `007` apply twice to a fresh isolated
   PostgreSQL container and the migration ledger contains each exactly once.
 - [ ] Create a Tournament record, restart only the app container, and confirm
   event, draw, result revisions, status history, payouts, and audit evidence
@@ -72,8 +76,8 @@ GitHub Release.
 - [ ] Obtain separate approval before creating an immutable version tag or
   GitHub Release.
 
-Current local limitation: on 2026-09-14 the Docker API did not return from an
-approved engine check on this workstation, so migration execution, container
-restart persistence, PostgreSQL readiness failure, and restore testing remain
-unchecked. Static migration contracts and Compose configuration are not a
-substitute for these items.
+Local evidence on 2026-12-17 now covers PostgreSQL migration execution and
+idempotent app restart through migration 007 plus an atomic player-registration
+and replay walkthrough. Protected backup/restore, readiness behavior during a
+database outage, complete browser/accessibility matrices, and bounded load
+remain unchecked and therefore still block deployment review.

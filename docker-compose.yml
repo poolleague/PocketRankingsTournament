@@ -29,6 +29,9 @@ services:
       PrivacyReceiver__Enabled: ${TOURNAMENT_PRIVACY_RECEIVER_ENABLED:-false}
       Installation__Key: ${TOURNAMENT_INSTALLATION_KEY:-}
       AccountIdentity__PublicKeyPem: ${TOURNAMENT_ACCOUNT_PUBLIC_KEY_PEM:-}
+      PlayerAccess__Enabled: ${TOURNAMENT_PLAYER_ACCESS_ENABLED:-false}
+      PlayerAccess__AccountConnectUrl: ${TOURNAMENT_ACCOUNT_CONNECT_URL:-}
+      PlayerAccess__HashKey: ${TOURNAMENT_PLAYER_ACCESS_HASH_KEY:-}
     ports:
       - "127.0.0.1:${TOURNAMENT_HTTP_PORT:-5180}:8080"
     restart: unless-stopped

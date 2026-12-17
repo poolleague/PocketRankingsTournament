@@ -1,0 +1,25 @@
+@model IReadOnlyList<PlayerRegistrationSummary>
+@{ ViewData["Title"] = "My registrations"; }
+<section class="page-section" aria-labelledby="my-registrations-heading">
+    <p class="eyebrow">Player access</p>
+    <h1 id="my-registrations-heading">My registrations</h1>
+    @if (TempData["RegistrationNotice"] is string notice) { <p class="notice" role="status">@notice</p> }
+    @if (Model.Count == 0)
+    {
+        <p>You have no Account-linked tournament registrations yet.</p>
+    }
+    else
+    {
+        <div class="registration-list">
+        @foreach (var registration in Model)
+        {
+            <article>
+                <p class="eyebrow">@registration.StartsAt.ToString("MMM d, yyyy")</p>
+                <h2><a asp-controller="Tournaments" asp-action="Details" asp-route-id="@registration.EventId" asp-route-competitionId="@registration.CompetitionId">@registration.EventName</a></h2>
+                <p>@registration.CompetitionName · @TournamentLabels.RegistrationStatus(registration.Status)</p>
+            </article>
+        }
+        </div>
+    }
+    <form method="post" action="/player/logout"><button class="secondary-button" type="submit">Sign out of Tournament</button></form>
+</section>

@@ -289,6 +289,15 @@ public static class TournamentLabels
         _ => status.ToString()
     };
 
+    // Gives player and organizer registration surfaces one shared status vocabulary.
+    public static string RegistrationStatus(RegistrationStatus status) => status switch
+    {
+        Models.RegistrationStatus.CheckedIn => "Checked in",
+        Models.RegistrationStatus.Waitlisted => "Waitlisted",
+        Models.RegistrationStatus.Disqualified => "Disqualified",
+        _ => status.ToString()
+    };
+
     // Keeps match-state wording consistent across public brackets and organizer floor controls.
     public static string MatchStatus(MatchStatus status) => status switch
     {
