@@ -717,7 +717,18 @@ public sealed partial class PostgresTournamentStore
     public async Task<OperationResult> CompleteCompetitionAsync(CompleteCompetitionInput input, ClaimsPrincipal actor, CancellationToken cancellationToken = default)
     {
         if (!DevelopmentTournamentStore.CanManage(actor, input.TournamentId)) return OperationResult.Failure("Completion access is unavailable.");
-        await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken); await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (!await LockScoringCompetitionAsync(connection, transaction, input.TournamentId, input.CompetitionId, cancellationToken))
+            return OperationResult.Failure("Every required match must have a result before completion.");
+        Competition? projectionCompetition = null;
+        IReadOnlyList<CompetitionPlacement> projectionPlacements = [];
+        if (_profileProjection.Enabled)
+        {
+            projectionCompetition = (await LoadCompetitionsAsync(input.TournamentId, cancellationToken)).SingleOrDefault(item => item.Id == input.CompetitionId);
+            if (projectionCompetition is not null)
+                projectionPlacements = TournamentProfileResultPlacements.Calculate(projectionCompetition with { Status = CompetitionStatus.Complete });
+        }
         await using var command = new NpgsqlCommand("""
             UPDATE tourn.competitions competition SET status='complete',updated_at=CURRENT_TIMESTAMP
             FROM tourn.events event_item
@@ -728,8 +739,45 @@ public sealed partial class PostgresTournamentStore
             """, connection, transaction);
         command.Parameters.AddWithValue("competition", input.CompetitionId); command.Parameters.AddWithValue("event", input.TournamentId);
         if (await command.ExecuteNonQueryAsync(cancellationToken) != 1) { await transaction.RollbackAsync(cancellationToken); return OperationResult.Failure("Every required match must have a result before completion."); }
+        if (_profileProjection.Enabled && projectionCompetition is not null)
+            await EnqueueProfileProjectionAsync(connection, transaction, projectionCompetition, projectionPlacements, cancellationToken);
         await InsertAuditAsync(connection, transaction, actor, "competition_completed", input.TournamentId, input.Reason.Trim(), cancellationToken); await transaction.CommitAsync(cancellationToken);
         return OperationResult.Success("Competition completed and retained.");
+    }
+
+    // Snapshots only Account-linked members after completion so delivery cannot change authoritative Tournament history.
+    private static async Task EnqueueProfileProjectionAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Competition competition, IReadOnlyList<CompetitionPlacement> placements, CancellationToken cancellationToken)
+    {
+        var matches = competition.Rounds.SelectMany(round => round.Matches)
+            .Where(match => match.Status == MatchStatus.Complete && match.EntrantOne is not null && match.EntrantTwo is not null && match.WinnerId.HasValue).ToArray();
+        foreach (var placement in placements)
+        {
+            var wins = matches.Count(match => match.WinnerId == placement.Entrant.Id);
+            var losses = matches.Count(match => match.WinnerId != placement.Entrant.Id && (match.EntrantOne?.Id == placement.Entrant.Id || match.EntrantTwo?.Id == placement.Entrant.Id));
+            await using var command = new NpgsqlCommand("""
+                INSERT INTO integ.profile_projection_outbox(
+                  projection_event_id,competition_id,entrant_id,participant_id,person_link_id,source_revision,
+                  event_name,discipline,played_on,placement,field_size,matches_won,matches_lost,occurred_at)
+                SELECT gen_random_uuid(),competition.competition_id,entrant.entrant_id,participant.participant_id,link.person_link_id,1,
+                  left(event_item.name || ' — ' || competition.name,160),
+                  left(CASE WHEN competition.discipline='custom' THEN competition.custom_discipline_name ELSE replace(competition.discipline,'_',' ') END,40),
+                  (event_item.starts_at AT TIME ZONE COALESCE(venue.timezone_id,'America/New_York'))::date,
+                  @place,(SELECT count(*) FROM tourn.entrants field WHERE field.competition_id=competition.competition_id AND field.status IN ('registered','checked_in')),
+                  @wins,@losses,CURRENT_TIMESTAMP
+                FROM tourn.competitions competition
+                JOIN tourn.events event_item ON event_item.event_id=competition.event_id
+                LEFT JOIN tourn.venues venue ON venue.venue_id=event_item.venue_id
+                JOIN tourn.entrants entrant ON entrant.competition_id=competition.competition_id AND entrant.public_uuid=@entrant
+                JOIN tourn.entrant_members member ON member.entrant_id=entrant.entrant_id
+                JOIN tourn.participants participant ON participant.participant_id=member.participant_id
+                JOIN integ.person_links link ON link.participant_id=participant.participant_id AND link.link_status='verified'
+                WHERE competition.public_uuid=@competition
+                ON CONFLICT (competition_id,participant_id,source_revision) DO NOTHING
+                """, connection, transaction);
+            command.Parameters.AddWithValue("place", placement.Place); command.Parameters.AddWithValue("wins", wins); command.Parameters.AddWithValue("losses", losses);
+            command.Parameters.AddWithValue("entrant", placement.Entrant.Id); command.Parameters.AddWithValue("competition", competition.Id);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     // Upserts only an informational USD display row before publication; no funds or payment state enter Tournament.
@@ -798,6 +846,8 @@ public sealed partial class PostgresTournamentStore
         if (!DevelopmentTournamentStore.CanScore(actor, input.TournamentId) || !TournamentMatchAccess.CanRecord(actor, input.MatchId)) return OperationResult.Failure("Score access is unavailable.");
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (!await LockScoringCompetitionAsync(connection, transaction, input.TournamentId, input.CompetitionId, cancellationToken))
+            return OperationResult.Failure("That match is not ready for a result.");
         await using var read = new NpgsqlCommand("""
             SELECT m.match_id,m.public_uuid,m.result_version,e1.entrant_id,e2.entrant_id,
                    (SELECT entrant_id FROM tourn.match_entrants winner WHERE winner.match_id=m.match_id AND winner.is_winner)
@@ -830,6 +880,19 @@ public sealed partial class PostgresTournamentStore
         if (version == 0 || priorWinner != winner) await AdvanceResultAsync(connection, transaction, matchId, winner, winner == entrantOne ? entrantTwo : entrantOne, cancellationToken);
         await InsertAuditAsync(connection, transaction, actor, "match_result_recorded", input.TournamentId, input.Reason.Trim(), cancellationToken);
         await transaction.CommitAsync(cancellationToken); return OperationResult.Success($"{input.MatchId} result version {version + 1} recorded.");
+    }
+
+    // Serializes result writes with completion so the queued snapshot comes from a stable score set.
+    private static async Task<bool> LockScoringCompetitionAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid eventId, Guid competitionId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT c.competition_id FROM tourn.competitions c JOIN tourn.events e ON e.event_id=c.event_id
+            WHERE c.public_uuid=@competition AND e.public_uuid=@event AND c.status IN ('drawn','in_progress')
+            FOR UPDATE OF c
+            """, connection, transaction);
+        command.Parameters.AddWithValue("competition", competitionId);
+        command.Parameters.AddWithValue("event", eventId);
+        return await command.ExecuteScalarAsync(cancellationToken) is long;
     }
 
     // Rehydrates the current published revision; older stages remain retained for audit and never leak into the live projection.

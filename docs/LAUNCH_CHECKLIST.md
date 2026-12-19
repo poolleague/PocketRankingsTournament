@@ -1,6 +1,6 @@
 # Tournament Launch Checklist
 
-Version: 0.8.0 candidate · updated 2026-12-17
+Version: 0.9.0 candidate · updated 2026-12-18
 
 Passing this checklist provides evidence for an owner launch decision. It does
 not itself authorize DNS, secrets, Sandbox, Production, tags, or a public
@@ -18,6 +18,10 @@ GitHub Release.
 - [x] Implement the disabled-by-default signed receiver and replay-resistant receipt contract.
 - [ ] Approve the exact private receiver destination and explicitly activate it with controlled key distribution.
 - [ ] Implement and validate Account acknowledgement persistence, retries/dead-letter handling, and operational alerts.
+- [x] Implement disabled-by-default signed Player Profile result projection,
+  bounded retries, Owner status, and audited exception requeue.
+- [ ] Approve the exact private Player Profile destination, source registry,
+  signing-key custody/rotation, monitoring, and explicit activation.
 - [ ] Approve the exact Tournament entitlement claim/check contract and cache
   behavior. Beta inclusion remains Account-owned; Tournament performs no
   checkout or subscription charging.
@@ -35,7 +39,7 @@ GitHub Release.
   tests; the dependency advisory scan reports no vulnerable packages.
 - [ ] Compose configuration resolves with a process-only fictional validation
   password and exposes PostgreSQL on no host port.
-- [ ] All migrations `001` through `007` apply twice to a fresh isolated
+- [ ] All migrations `001` through `008` apply twice to a fresh isolated
   PostgreSQL container and the migration ledger contains each exactly once.
 - [ ] Create a Tournament record, restart only the app container, and confirm
   event, draw, result revisions, status history, payouts, and audit evidence
@@ -60,6 +64,9 @@ GitHub Release.
   even/odd round robin complete correctly with public results and standings.
 - [ ] A bounded local concurrency smoke run keeps health responsive and creates
   no duplicate results or overlapping active table assignments.
+- [ ] A separate-network producer/consumer run proves signed delivery,
+  idempotency, staged-before-sign-in replay, outage retry, and Owner requeue;
+  250 queued events remain bounded and Tournament completion stays responsive.
 - [ ] README, Help, code outline, database, authorization/history, testing,
   deployment, third-party inventory, version, changelog, and current release
   handoff match the exact candidate.
@@ -81,3 +88,8 @@ idempotent app restart through migration 007 plus an atomic player-registration
 and replay walkthrough. Protected backup/restore, readiness behavior during a
 database outage, complete browser/accessibility matrices, and bounded load
 remain unchecked and therefore still block deployment review.
+
+The 0.9.0 local projection phase separately proved migration 008,
+producer/consumer completion, retry, sign-in replay, 250-event bounded
+delivery and a protected database restore. The full deployment checklist
+still governs the later exact Sandbox/Production candidate.

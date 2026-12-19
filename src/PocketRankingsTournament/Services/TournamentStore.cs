@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Npgsql;
 using PocketRankingsTournament.Models;
+using PocketRankingsTournament.Security;
 
 namespace PocketRankingsTournament.Services;
 
@@ -362,12 +363,14 @@ public sealed partial class PostgresTournamentStore : ITournamentStore
 {
     private readonly NpgsqlDataSource _dataSource;
     private readonly TournamentPrivacy _privacy;
+    private readonly TournamentProfileProjectionOptions _profileProjection;
 
     // Keeps all durable Tournament reads and mutations inside this product's isolated PostgreSQL database.
-    public PostgresTournamentStore(NpgsqlDataSource dataSource, TournamentPrivacy privacy)
+    public PostgresTournamentStore(NpgsqlDataSource dataSource, TournamentPrivacy privacy, TournamentProfileProjectionOptions profileProjection)
     {
         _dataSource = dataSource;
         _privacy = privacy;
+        _profileProjection = profileProjection;
     }
 
     // Anonymizes every linked local participant in one transaction while preserving all competitive foreign keys.

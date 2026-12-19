@@ -34,8 +34,9 @@ line. The owner approved the shared rules on 2026-09-13.
 ## Status
 
 The owner approved the governance sync and initial Tournament foundation on
-2026-09-13. Version 0.8.0 adds disabled-by-default Account-verified player
-self-registration without granting organizer access or copying contact data.
+2026-09-13. Version 0.9.0 adds disabled-by-default signed Player Profile result
+projection after version 0.8.0's Account-verified player self-registration.
+Neither feature grants organizer access or copies contact data.
 `docs/CURRENT_RELEASE_HANDOFF.md` is the changing-state source for the active
 branch, implementation, validation, and remaining decisions.
 
