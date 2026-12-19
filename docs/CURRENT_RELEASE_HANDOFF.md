@@ -1,11 +1,11 @@
 # Current Release Handoff
 
-Last verified: 2026-12-17 (America/New_York)
+Last verified: 2026-12-18 (America/New_York)
 
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/account-player-registration-v1`
+- Branch: `codex/player-profile-projection-v1` (stacked on `codex/account-player-registration-v1`)
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -87,11 +87,33 @@ Last verified: 2026-12-17 (America/New_York)
   registration dashboard, and migration `007_account_player_registration.sql`.
   This flow is distinct from organizer entitlement and copies no contact,
   credential, Account session, or payment data.
+- Version 0.9.0 adds a disabled-by-default `player.result.upsert` v1 outbox for
+  Account-linked participants when a competition completes. It uses
+  short-lived body-bound RS256 proofs, asynchronous bounded retry, and
+  Owner-only status/requeue controls. Walk-ins are excluded, completion does
+  not depend on Player Profile availability, and no contact or detailed
+  bracket/score-sheet data is projected.
 
 ## Current validation
 
 - Release build: PASS, zero warnings/errors.
-- Focused automated tests: PASS, 69/69.
+- Focused automated tests: PASS, 73/73.
+- Version 0.9.0 isolated PostgreSQL 17 validation: all eight migration
+  scripts applied and reapplied, ledger entries 002–008 retained. Owner
+  completion queued three Account-linked finishers (including an eliminated
+  player) and excluded one walk-in. The worker delivered all three across
+  product-private networks via a temporary app-only egress route. Owner
+  requeue retained the reason and the retry did not duplicate the result.
+  Scorekeeper access and missing CSRF were refused.
+- Final bounded 250-event run: 250 delivered, 250 applied, 250 retained
+  results, zero failed, 125.7 seconds elapsed. Maximum sampled Tournament
+  database-readiness response was 5 ms and Profile directory response 85 ms.
+  Protected custom-format backup (mode 0600) restored successfully to a
+  disposable PostgreSQL database. No Production activation was performed.
+- Local Owner integration UI renders at desktop and fits a 390px phone
+  viewport without horizontal document overflow. Final public Tournament
+  Lighthouse: 100 Performance, 100 Accessibility, 100 Best Practices,
+  90 SEO (missing page meta description is advisory).
 - Version 0.5.0 browser: activation reveals one copyable address and local QR,
   refresh removes the full code, anonymous viewing after sign-out PASS, 390px
   live/organizer layouts fit without document overflow, manual deactivation

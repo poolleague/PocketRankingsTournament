@@ -1,0 +1,24 @@
+@model TournamentProfileProjectionStatus
+@{ ViewData["Title"] = "Player Profile integration"; }
+<section class="page-section" aria-labelledby="profile-integration-heading">
+    <p class="eyebrow">Owner integration status</p>
+    <h1 id="profile-integration-heading">Player Profile delivery</h1>
+    <p>Tournament completion queues bounded, signed player results automatically. Public brackets and scoring continue if Player Profile is unavailable.</p>
+    @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
+    @if (TempData["Error"] is string error) { <p class="notice error" role="alert">@error</p> }
+    <div class="feature-grid" aria-label="Delivery totals">
+        <article><strong>@Model.Queued</strong><span>Queued</span></article>
+        <article><strong>@Model.Delivered</strong><span>Delivered</span></article>
+        <article><strong>@Model.NeedsAttention</strong><span>Needs attention</span></article>
+    </div>
+    @if (Model.OldestQueuedAt is not null) { <p>Oldest queued: @Model.OldestQueuedAt.Value.ToLocalTime().ToString("g")</p> }
+    <section class="panel">
+        <h2>Exception recovery</h2>
+        <p>Normal retries are automatic. Requeue only after the destination or signing configuration has been corrected.</p>
+        <form method="post" action="/organizer/integrations/player-profile/requeue" class="form-grid">
+            @Html.AntiForgeryToken()
+            <label class="wide">Required reason<input name="reason" required maxlength="500" /></label>
+            <div class="wide"><button class="button warning" type="submit">Requeue needs-attention deliveries</button></div>
+        </form>
+    </section>
+</section>

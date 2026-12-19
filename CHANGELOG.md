@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Unreleased
+
+- Added a disabled-by-default signed `player.result.upsert` v1 outbox for Account-linked participants when a competition completes.
+- Added bounded asynchronous retry evidence plus an Owner-only status and reason-required requeue workflow; Tournament completion remains independent of Player Profile availability.
+- Added migration `008_player_profile_projection.sql`, body-bound RS256 proof coverage, and configuration that keeps live delivery fail-closed.
+- No League, Production, DNS, live key, provider, tag, or release state changed.
+
 ## 0.8.0 — Unreleased
 
 - Added verified Pocket Rankings Account self-registration for open singles competitions without copying email, credentials, Account sessions, or payment data.

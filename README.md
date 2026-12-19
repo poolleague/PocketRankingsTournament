@@ -48,6 +48,12 @@ Version 0.8.0 adds a separate player-only Account handoff. A verified player
 can register for an open competition, receive a Tournament-local session, and
 view their registrations. Identity is linked only through Account's PersonId;
 email, credentials, Account sessions, and payment state never enter Tournament.
+
+Version 0.9.0 adds a disabled-by-default result projection outbox. Completing a
+competition queues one signed versioned result for each Account-linked
+participant. Delivery retries asynchronously, never blocks Tournament, and
+exposes only bounded Owner status/requeue controls. Walk-ins remain local and
+no contact, credential, payout, bracket, or score-sheet data is projected.
 Organizer-added walk-ins remain valid and are never matched by name. Player
 registration is disabled until an installation's exact Account callback and
 verification keys are configured.

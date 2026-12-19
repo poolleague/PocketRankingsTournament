@@ -1,6 +1,6 @@
 # PostgreSQL Database Layout
 
-Version: Account player registration 0.8.0 · updated 2026-12-17
+Version: Player Profile result projection 0.9.0 · updated 2026-12-18
 
 Each client installation owns one isolated Tournament database. It shares no
 credential, volume, network, or table with League, Account, Player Profile, or
@@ -77,3 +77,11 @@ competition. Anonymization detaches that optional link while retaining the
 entrant and results, and deletes its product-local sessions. Raw state, signed
 proof, session handle, email, Account cookie, password, and payment data are
 never stored.
+
+Migration `008_player_profile_projection.sql` adds a per-result outbox and
+bounded delivery-attempt evidence. Each row references a completed competition,
+entrant, participant, and still-present verified PersonId link; anonymization
+therefore removes undelivered identity-bearing rows by cascade while retaining
+competition history. It stores only the versioned result snapshot and delivery
+state. Email, credentials, private signing keys, usable proof tokens, response
+bodies, and raw provider identifiers are excluded.

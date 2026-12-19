@@ -19,7 +19,7 @@ different Compose projects with different credentials, volumes, and networks.
    `healthy`. A Production process without `TournamentDatabase` must fail to
    start rather than serve fictional state.
 6. Confirm the initializer applied `001_initial_schema.sql` through
-   `007_account_player_registration.sql`; apply all seven a second time and verify they
+   `008_player_profile_projection.sql`; apply all eight a second time and verify they
    succeed without changing retained records.
 7. Create a fictional Development tournament, restart only the application
    container, and verify the tournament, lifecycle history, and audit evidence
@@ -29,8 +29,9 @@ different Compose projects with different credentials, volumes, and networks.
 
 Migrations `002_administration_history.sql`,
 `003_competition_operations.sql`, `004_launch_operations.sql`, and
-`005_live_tournament_links.sql`, `006_player_data_anonymization.sql`, and
-`007_account_player_registration.sql` are additive.
+`005_live_tournament_links.sql`, `006_player_data_anonymization.sql`,
+`007_account_player_registration.sql`, and
+`008_player_profile_projection.sql` are additive.
 Their forward-recovery
 path is to correct and reapply the idempotent migration; it must not drop
 history tables after they contain records. Before any future schema deployment,
@@ -50,7 +51,14 @@ host so one-time live addresses and QR codes use the public origin. Player
 registration remains disabled unless its exact Account connect URL,
 installation key, Account public key, and distinct base64 hash key are
 supplied. Enabling it does not enable organizer access or a payment provider.
+Player Profile projection remains disabled unless the exact private HTTPS
+destination, installation label, signing key ID, and protected private key are
+supplied after the receiver's matching public key is registered. A code rollback
+must preserve queued and delivery-attempt rows; forward-correct and requeue
+exceptions with an audited Owner reason. The internal database network blocks
+egress by design. Provision a separate, restricted app-only egress route to the
+approved HTTPS receiver before activation; keep both databases off that route.
 No Sandbox,
 DNS, Caddy route, secret, or Production deployment is approved for version
-0.8.0. DNS has not been updated for Tournament. Follow
+0.9.0. DNS has not been updated for Tournament. Follow
 `LAUNCH_CHECKLIST.md`; passing code checks does not authorize deployment.

@@ -26,6 +26,14 @@
 - `Services/PlayerRegistrationStore.cs` — atomic Account-linked player
   registration, replay consumption, local session validation, and dashboard
   reads inside the isolated Tournament database.
+- `Services/ProfileProjectionStore.cs` — transactional completion outbox,
+  bounded delivery attempts, retry leases, and Owner exception requeue.
+- `Models/TournamentProfileResultPlacements.cs` — full field placements for
+  the projection, including shared places for entrants eliminated in the same round.
+- `Security/TournamentProfileProjectionSecurity.cs` — fail-closed projection
+  configuration and short-lived body-bound RS256 attempt proofs.
+- `Controllers/ProfileProjectionController.cs` — Owner-only delivery status
+  and reason-required exception requeue.
 - `Controllers/TournamentsController.cs` — public directory, permanent event
   detail, and temporary anonymous live-link resolution.
 - `Controllers/OrganizerController.cs` — authenticated event creation,
@@ -37,6 +45,7 @@
 - `Controllers/HelpController.cs` and `Views/Help/` — product-local operating
   guidance that remains available without another platform product.
 - `Views/Tournaments/` — event, live-bracket, participant, and payout views.
+- `Views/ProfileProjection/` — bounded Owner integration-health controls.
 - `Views/Organizer/` — responsive organizer dashboard and workflow.
 - `Database/001_initial_schema.sql` — authoritative foundation schema.
 - `Database/002_administration_history.sql` — accounts/roles, event

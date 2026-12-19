@@ -19,6 +19,10 @@ public class Program
         builder.Services.AddSingleton<TournamentPlayerAccessOptions>();
         builder.Services.AddSingleton<TournamentPlayerAccessSecurity>();
         builder.Services.AddSingleton<TournamentPlayerIdentityVerifier>();
+        builder.Services.AddSingleton<TournamentProfileProjectionOptions>();
+        builder.Services.AddSingleton<TournamentProfileProjectionSigner>();
+        builder.Services.AddHttpClient("PlayerProfileProjection", client => client.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
@@ -80,6 +84,8 @@ public class Program
             builder.Services.AddHostedService<PostgresSchemaInitializer>();
             builder.Services.AddScoped<ITournamentStore, PostgresTournamentStore>();
             builder.Services.AddScoped<IPlayerRegistrationStore, PostgresPlayerRegistrationStore>();
+            builder.Services.AddScoped<IProfileProjectionStore, PostgresProfileProjectionStore>();
+            builder.Services.AddHostedService<ProfileProjectionDeliveryWorker>();
             builder.Services.AddHealthChecks().AddCheck<TournamentReadinessCheck>("tournament_database", tags: new[] { "ready" });
         }
         else if (builder.Environment.IsDevelopment())
@@ -87,6 +93,7 @@ public class Program
             // The fictional store keeps local design and automated work usable without pretending to be Production persistence.
             builder.Services.AddSingleton<ITournamentStore, DevelopmentTournamentStore>();
             builder.Services.AddSingleton<IPlayerRegistrationStore, DisabledPlayerRegistrationStore>();
+            builder.Services.AddSingleton<IProfileProjectionStore, DisabledProfileProjectionStore>();
         }
         else
         {
@@ -99,6 +106,10 @@ public class Program
         if (playerAccess.ValidationError is { } playerAccessError) throw new InvalidOperationException(playerAccessError);
         if (playerAccess.Enabled && string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("Player registration requires the isolated Tournament PostgreSQL database.");
+        var profileProjection = app.Services.GetRequiredService<TournamentProfileProjectionOptions>();
+        if (profileProjection.ValidationError is { } profileProjectionError) throw new InvalidOperationException(profileProjectionError);
+        if (profileProjection.Enabled && string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Player Profile projection requires the isolated Tournament PostgreSQL database.");
 
         // Configure the HTTP request pipeline.
         if (!app.Environment.IsDevelopment())
