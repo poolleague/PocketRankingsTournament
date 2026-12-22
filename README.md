@@ -54,6 +54,11 @@ competition queues one signed versioned result for each Account-linked
 participant. Delivery retries asynchronously, never blocks Tournament, and
 exposes only bounded Owner status/requeue controls. Walk-ins remain local and
 no contact, credential, payout, bracket, or score-sheet data is projected.
+
+Version 0.10.0 adds fail-closed Production hosting with a trusted ingress
+proxy, exact host allowlist, encrypted persistent installation-specific
+session key ring, mounted secret files and a private deployment manifest.
+See `docs/PRODUCTION_HOSTING.md` before Sandbox or Production installation.
 Organizer-added walk-ins remain valid and are never matched by name. Player
 registration is disabled until an installation's exact Account callback and
 verification keys are configured.

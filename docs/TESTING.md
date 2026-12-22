@@ -7,7 +7,7 @@ dotnet build PocketRankingsTournament.slnx -c Release
 dotnet test PocketRankingsTournament.slnx -c Release --no-build
 ```
 
-The 73-test-case suite covers bracket validation, balanced seeding, propagated
+The 88-test-case suite covers bracket validation, balanced seeding, propagated
 odd-field byes, winner
 and loser routing, final/reset shape, unsupported-format refusal, directory
 classification, readable labels, the role matrix, fail-closed entitlement
@@ -62,6 +62,11 @@ requeue, duplicate refusal, Scorekeeper denial and CSRF refusal. A final
 consumer results. Tournament readiness sampled at no more than 5 ms; Profile
 directory at no more than 85 ms. Both disposable database dumps were mode
 0600 and restored successfully. These local results do not certify deployment.
+
+Version 0.10.0 adds 15 tests to the preceding 73: explicit proxy/host
+allowlists, independent hash and valid RSA key configuration, encrypted ring
+recreation and certificate overlap, installation separation, plaintext/missing
+certificate rejection, and antiforgery inclusion on player forms.
 
 The GitHub workflow repeats Release build, tests, dependency advisories, and
 Compose configuration on pushes and pull requests. It is evidence only and

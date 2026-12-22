@@ -2,6 +2,8 @@
 
 Version: Player Profile result projection 0.9.0 · updated 2026-12-18
 
+The 0.10.0 hosting-hardening phase does not change the PostgreSQL schema.
+
 Each client installation owns one isolated Tournament database. It shares no
 credential, volume, network, or table with League, Account, Player Profile, or
 another Tournament client.

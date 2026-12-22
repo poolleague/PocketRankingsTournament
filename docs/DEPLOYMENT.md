@@ -1,5 +1,10 @@
 # Deployment Foundation
 
+Version 0.10.0 separates the loopback-only local workload from the standalone
+Production-mode manifest. The latter requires explicit trusted ingress,
+encrypted persistent session keys and mounted secrets, with no published
+database or application port. See `PRODUCTION_HOSTING.md`.
+
 The checked-in `docker-compose.yml` creates one Tournament application, one
 PostgreSQL service, one product-local internal network, and one product-local
 database volume. A client operating League and Tournament runs them as
@@ -58,7 +63,7 @@ must preserve queued and delivery-attempt rows; forward-correct and requeue
 exceptions with an audited Owner reason. The internal database network blocks
 egress by design. Provision a separate, restricted app-only egress route to the
 approved HTTPS receiver before activation; keep both databases off that route.
-No Sandbox,
-DNS, Caddy route, secret, or Production deployment is approved for version
-0.9.0. DNS has not been updated for Tournament. Follow
+The 0.10.0 hardening phase approves disposable private local Production-mode
+certification. Public DNS, shared Caddy, persistent Production secrets,
+remote Sandbox and Production deployment remain owner-gated. Follow
 `LAUNCH_CHECKLIST.md`; passing code checks does not authorize deployment.

@@ -40,11 +40,12 @@ services:
     ports:
       - "127.0.0.1:${TOURNAMENT_HTTP_PORT:-5180}:8080"
     restart: unless-stopped
-    networks: [tournament-internal]
+    networks: [tournament-internal, tournament-local]
 
 networks:
   tournament-internal:
     internal: true
+  tournament-local:
 
 volumes:
   tournament_postgres:

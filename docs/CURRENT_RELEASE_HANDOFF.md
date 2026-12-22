@@ -1,11 +1,11 @@
 # Current Release Handoff
 
-Last verified: 2026-12-18 (America/New_York)
+Last verified: 2026-12-21 (America/New_York)
 
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/player-profile-projection-v1` (stacked on `codex/account-player-registration-v1`)
+- Branch: `codex/production-security-hardening` (stacked on `codex/player-profile-projection-v1`)
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -93,11 +93,33 @@ Last verified: 2026-12-18 (America/New_York)
   Owner-only status/requeue controls. Walk-ins are excluded, completion does
   not depend on Player Profile availability, and no contact or detailed
   bracket/score-sheet data is projected.
+- Version 0.10.0 adds fail-closed Production-mode hosting, mounted secrets,
+  independently encrypted persistent session keys, exact proxy/host trust,
+  isolated no-host-port Production Compose and schema-aware readiness.
+  Player registration and sign-out forms now explicitly emit CSRF tokens.
+  No schema changes, organizer handoff, or live activation.
 
 ## Current validation
 
 - Release build: PASS, zero warnings/errors.
-- Focused automated tests: PASS, 73/73.
+- Focused automated tests: PASS, 88/88.
+- Version 0.10.0 Production-mode local fixture: trusted-proxy HTTPS, HSTS,
+  no app/database host ports, non-root app, encrypted persistent XML key
+  ring, untrusted forwarded HTTPS and unknown host both refused. The
+  normal public registration form accepted a verified Account proof;
+  missing CSRF and organizer access using a player session were refused.
+  The authenticated player session and data survived app recreation.
+- Isolated PostgreSQL stop produced liveness 200 and readiness 503,
+  with readiness recovered after restart. Mode-0600 backup restored
+  500 outbox rows from two fixture runs and migration ledger entries 002–008.
+- Final mobile Lighthouse at 390×844 on the Tournament directory scored 100
+  across Performance, Accessibility, Best Practices and SEO. Corrected
+  the missing page description from the previous candidate.
+- Validated local application image ID: `sha256:7cb7c2d9cb4a68b61ae5bf74866ed1846e155193c8838057fe9a4a47fa21bdfd`.
+- The final 0.10.0 private TLS worker delivered all 250 events in 125.8
+  seconds with no failures or duplicate consumer results. Max sampled Tournament
+  readiness 10 ms, Account readiness 65 ms, Profile directory 23 ms.
+  These fixture measurements do not certify the live host.
 - Version 0.9.0 isolated PostgreSQL 17 validation: all eight migration
   scripts applied and reapplied, ledger entries 002–008 retained. Owner
   completion queued three Account-linked finishers (including an eliminated
