@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 — Unreleased
+
+- Added fail-closed Production hosting, encrypted persistent session keys,
+  explicit trusted proxy/host configuration, mounted secrets and a standalone
+  private no-host-port deployment manifest.
+- Strengthened database readiness to verify the expected schema and corrected
+  missing explicit antiforgery tokens on player registration and sign-out forms.
+- No schema changes or live provider, DNS, or Production activation.
+
 ## 0.9.0 — Unreleased
 
 - Added a disabled-by-default signed `player.result.upsert` v1 outbox for Account-linked participants when a competition completes.

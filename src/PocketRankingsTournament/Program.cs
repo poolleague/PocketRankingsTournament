@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
 using PocketRankingsTournament.Controllers;
@@ -14,6 +15,19 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        ProductionHostingSecurity.AddSecretFiles(builder.Configuration);
+        using var hostingSecurity = ProductionHostingSecurity.Configure(builder, "pocketrankings-tournament");
+        if (!builder.Environment.IsDevelopment())
+        {
+            ProductionHostingSecurity.RequireHashKey(builder.Configuration, "Privacy:SuppressionHashKey");
+            if (builder.Configuration.GetValue<bool>("PlayerAccess:Enabled"))
+                ProductionHostingSecurity.RequireDistinctHashKeys(builder.Configuration, "Privacy:SuppressionHashKey", "PlayerAccess:HashKey");
+            if (builder.Configuration.GetValue<bool>("PrivacyReceiver:Enabled") || builder.Configuration.GetValue<bool>("PlayerAccess:Enabled"))
+                ProductionHostingSecurity.RequireRsaKey(builder.Configuration, "AccountIdentity:PublicKeyPem", privateKey: false);
+            if (builder.Configuration.GetValue<bool>("PlayerProfileProjection:Enabled"))
+                ProductionHostingSecurity.RequireRsaKey(builder.Configuration, "PlayerProfileProjection:PrivateKeyPem", privateKey: true);
+            builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+        }
 
         builder.Services.AddControllersWithViews();
         builder.Services.AddSingleton<TournamentPlayerAccessOptions>();
@@ -86,7 +100,7 @@ public class Program
             builder.Services.AddScoped<IPlayerRegistrationStore, PostgresPlayerRegistrationStore>();
             builder.Services.AddScoped<IProfileProjectionStore, PostgresProfileProjectionStore>();
             builder.Services.AddHostedService<ProfileProjectionDeliveryWorker>();
-            builder.Services.AddHealthChecks().AddCheck<TournamentReadinessCheck>("tournament_database", tags: new[] { "ready" });
+            builder.Services.AddHealthChecks().AddCheck<TournamentReadinessCheck>("tournament_database", tags: new[] { "ready" }, timeout: TimeSpan.FromSeconds(3));
         }
         else if (builder.Environment.IsDevelopment())
         {
@@ -102,6 +116,7 @@ public class Program
         }
 
         var app = builder.Build();
+        if (hostingSecurity is not null) ProductionHostingSecurity.VerifyKeyRing(app.Services);
         var playerAccess = app.Services.GetRequiredService<TournamentPlayerAccessOptions>();
         if (playerAccess.ValidationError is { } playerAccessError) throw new InvalidOperationException(playerAccessError);
         if (playerAccess.Enabled && string.IsNullOrWhiteSpace(connectionString))
@@ -112,6 +127,7 @@ public class Program
             throw new InvalidOperationException("Player Profile projection requires the isolated Tournament PostgreSQL database.");
 
         // Configure the HTTP request pipeline.
+        app.UseForwardedHeaders();
         if (!app.Environment.IsDevelopment())
         {
             app.UseExceptionHandler("/Home/Error");
@@ -120,8 +136,6 @@ public class Program
             // Local Compose is intentionally HTTP-only; a future approved Caddy phase terminates public TLS.
             app.UseHttpsRedirection();
         }
-        app.UseStaticFiles();
-
         app.Use(async (context, next) =>
         {
             // These headers keep organizer data out of embedding/referrer channels without weakening the public bracket surface.
@@ -131,6 +145,7 @@ public class Program
             await next();
         });
 
+        app.UseStaticFiles();
         app.UseRouting();
 
         app.UseAuthentication();

@@ -1,6 +1,6 @@
 # Tournament Launch Checklist
 
-Version: 0.9.0 candidate · updated 2026-12-18
+Version: 0.10.0 hardened development candidate
 
 Passing this checklist provides evidence for an owner launch decision. It does
 not itself authorize DNS, secrets, Sandbox, Production, tags, or a public
@@ -30,6 +30,10 @@ GitHub Release.
 - [ ] Provide isolated Sandbox/Production PostgreSQL credentials through the
   host secret mechanism; never commit or print them.
 - [ ] Approve the exact Sandbox deployment candidate before operating the host.
+- [x] Implement fail-closed Production hosting and encrypted persistent
+  installation-specific session protection.
+- [ ] Approve the actual host secret store, ingress network and key/certificate
+  custody, monitoring and rotation procedures in `PRODUCTION_HOSTING.md`.
 
 ## Exact candidate gate
 

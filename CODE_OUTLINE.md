@@ -28,6 +28,8 @@
   reads inside the isolated Tournament database.
 - `Services/ProfileProjectionStore.cs` — transactional completion outbox,
   bounded delivery attempts, retry leases, and Owner exception requeue.
+- `Services/ProductionHostingSecurity.cs` — protected file settings,
+  trusted forwarding and encrypted persistent key ring for Production mode.
 - `Models/TournamentProfileResultPlacements.cs` — full field placements for
   the projection, including shared places for entrants eliminated in the same round.
 - `Security/TournamentProfileProjectionSecurity.cs` — fail-closed projection
