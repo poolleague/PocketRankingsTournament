@@ -87,3 +87,7 @@ therefore removes undelivered identity-bearing rows by cascade while retaining
 competition history. It stores only the versioned result snapshot and delivery
 state. Email, credentials, private signing keys, usable proof tokens, response
 bodies, and raw provider identifiers are excluded.
+
+## Migration 009 — Organizer access (0.11.0)
+
+`integ.organizer_access_states` stores a keyed 32-byte state hash, created/expiry/consumed timestamps and expiry index. The browser retains a host-only HttpOnly raw secret; a public hashed challenge and signed proof require that secret. `core.organizer_sessions` stores keyed 32-byte session hash, local account FK, nonsecret issuance UUID, Account credential generation, creation/expiry/revocation and active-account expiry index. Sessions expire after eight hours. No signed proof, cookie, email, credentials or payment details are persisted. The transaction reuses local accounts, account person links, roles, consumed handoffs and audit. An advisory lock serializes first-Owner creation; conflicting or historically revoked Owner grants require a separately approved recovery path. Migration is additive and idempotent; rollback retains account/link, replay and revocation evidence and restores a protected verified backup only when necessary.

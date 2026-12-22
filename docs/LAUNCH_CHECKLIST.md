@@ -1,6 +1,6 @@
 # Tournament Launch Checklist
 
-Version: 0.10.0 hardened development candidate
+Version: 0.11.0 Owner-access development candidate
 
 Passing this checklist provides evidence for an owner launch decision. It does
 not itself authorize DNS, secrets, Sandbox, Production, tags, or a public
@@ -22,9 +22,8 @@ GitHub Release.
   bounded retries, Owner status, and audited exception requeue.
 - [ ] Approve the exact private Player Profile destination, source registry,
   signing-key custody/rotation, monitoring, and explicit activation.
-- [ ] Approve the exact Tournament entitlement claim/check contract and cache
-  behavior. Beta inclusion remains Account-owned; Tournament performs no
-  checkout or subscription charging.
+- [x] Implement the approved verified Owner handoff and fresh, fail-closed private entitlement checks. Tournament performs no checkout or subscription charging.
+- [ ] Approve and certify the exact private gateway and installation signing-key registry before public activation.
 - [ ] Select the Tournament Sandbox and Production hostnames and approve DNS
   changes separately.
 - [ ] Provide isolated Sandbox/Production PostgreSQL credentials through the
@@ -43,7 +42,7 @@ GitHub Release.
   tests; the dependency advisory scan reports no vulnerable packages.
 - [ ] Compose configuration resolves with a process-only fictional validation
   password and exposes PostgreSQL on no host port.
-- [ ] All migrations `001` through `008` apply twice to a fresh isolated
+- [ ] All migrations `001` through `009` apply twice to a fresh isolated
   PostgreSQL container and the migration ledger contains each exactly once.
 - [ ] Create a Tournament record, restart only the app container, and confirm
   event, draw, result revisions, status history, payouts, and audit evidence

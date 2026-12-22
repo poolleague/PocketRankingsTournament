@@ -72,8 +72,14 @@ public sealed class DevelopmentAccessController : Controller
     [HttpPost("/sign-out")]
     [ValidateAntiForgeryToken]
     // Uses the normal cookie sign-out path so local validation also covers session cleanup.
-    public async Task<IActionResult> SignOutLocal()
+    public async Task<IActionResult> SignOutLocal(CancellationToken cancellationToken)
     {
+        var handle = User.FindFirstValue(OrganizerAccessController.SessionClaim);
+        if (!string.IsNullOrWhiteSpace(handle))
+        {
+            var store = HttpContext.RequestServices.GetRequiredService<PocketRankingsTournament.Services.OrganizerSessionStore>();
+            await store.RevokeAsync(handle, cancellationToken);
+        }
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Index", "Tournaments");
     }

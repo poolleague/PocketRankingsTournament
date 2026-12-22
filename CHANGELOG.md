@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 — Unreleased
+
+- Added disabled-by-default Account-backed Owner sign-in, hashed browser state, revocable local organizer sessions and atomic first-Owner conflict refusal.
+- Every protected Owner request validates local role/session and a fresh signed Account decision. Free-player registration and public results remain independent.
+- Corrected the PostgreSQL event-start write to UTC, preserved venue timezone, and added stable verified actor identifiers to organizer mutation audits.
+- Added migration 009, accessible sign-in/sign-out and payment/support guidance.
+
 ## 0.10.0 — Unreleased
 
 - Added fail-closed Production hosting, encrypted persistent session keys,

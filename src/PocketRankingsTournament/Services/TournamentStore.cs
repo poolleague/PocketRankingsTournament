@@ -515,7 +515,8 @@ public sealed partial class PostgresTournamentStore : ITournamentStore
             create.Parameters.AddWithValue("venue_id", venueId);
             create.Parameters.AddWithValue("name", input.Name.Trim());
             create.Parameters.AddWithValue("description", input.Description.Trim());
-            create.Parameters.AddWithValue("starts_at", TournamentScheduling.ResolveLocalStart(input));
+            // PostgreSQL timestamptz stores the instant in UTC while the venue retains its original timezone.
+            create.Parameters.AddWithValue("starts_at", TournamentScheduling.ResolveLocalStart(input).UtcDateTime);
             await create.ExecuteNonQueryAsync(cancellationToken);
         }
 
@@ -759,9 +760,11 @@ public sealed partial class PostgresTournamentStore : ITournamentStore
     {
         await using var command = new NpgsqlCommand("""
             INSERT INTO audit.entries
-                (actor_role, actor_display_name, action, target_type, target_uuid, reason, request_id, source)
-            VALUES (@actor_role, @actor_name, @action, 'tournament', @target_uuid, @reason, @request_id, 'web')
+                (actor_person_uuid, actor_role, actor_display_name, action, target_type, target_uuid, reason, request_id, source)
+            VALUES (@actor_person, @actor_role, @actor_name, @action, 'tournament', @target_uuid, @reason, @request_id, 'web')
             """, connection, transaction);
+        command.Parameters.Add("actor_person", NpgsqlTypes.NpgsqlDbType.Uuid).Value =
+            Guid.TryParse(actor.FindFirstValue(ClaimTypes.NameIdentifier), out var personId) ? personId : DBNull.Value;
         command.Parameters.AddWithValue("actor_role", ActorRole(actor));
         command.Parameters.AddWithValue("actor_name", ActorName(actor));
         command.Parameters.AddWithValue("action", action);

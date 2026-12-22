@@ -24,7 +24,7 @@ different Compose projects with different credentials, volumes, and networks.
    `healthy`. A Production process without `TournamentDatabase` must fail to
    start rather than serve fictional state.
 6. Confirm the initializer applied `001_initial_schema.sql` through
-   `008_player_profile_projection.sql`; apply all eight a second time and verify they
+   `009_organizer_access.sql`; apply all nine a second time and verify they
    succeed without changing retained records.
 7. Create a fictional Development tournament, restart only the application
    container, and verify the tournament, lifecycle history, and audit evidence
@@ -35,8 +35,8 @@ different Compose projects with different credentials, volumes, and networks.
 Migrations `002_administration_history.sql`,
 `003_competition_operations.sql`, `004_launch_operations.sql`, and
 `005_live_tournament_links.sql`, `006_player_data_anonymization.sql`,
-`007_account_player_registration.sql`, and
-`008_player_profile_projection.sql` are additive.
+`007_account_player_registration.sql`,
+`008_player_profile_projection.sql`, and `009_organizer_access.sql` are additive.
 Their forward-recovery
 path is to correct and reapply the idempotent migration; it must not drop
 history tables after they contain records. Before any future schema deployment,

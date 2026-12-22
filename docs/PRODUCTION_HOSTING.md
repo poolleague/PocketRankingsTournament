@@ -1,6 +1,6 @@
 # Tournament Production-mode hosting
 
-Version 0.10.0 development candidate. Run private Sandbox certification
+Version 0.11.0 development candidate. Run private Sandbox certification
 before any Production launch. This manifest is an operational contract; it
 does not authorize DNS, live secrets, provider activation or Production changes.
 
@@ -75,8 +75,8 @@ is its value. Protected file settings take precedence over environment values.
 Tournament uses its own installation-scoped signing key, with a fresh
 key ID when rotating. Profile must register the new public key and an
 approved overlap window before changing the producer key. The private
-key never leaves Tournament. Organizer Account access remains a distinct
-launch prerequisite; a player proof cannot grant organizer access.
+key never leaves Tournament. Organizer Account access uses a distinct installation signing key and
+private live check; a player proof cannot grant organizer access.
 
 The privacy suppression key must remain stable across restarts, restore, and
 rollback. Changing it without an approved privacy migration would make
@@ -150,3 +150,7 @@ email or payment delivery. The live health endpoints return bounded status
 and never include database or connection details. Proxy access log rules must
 omit/redact query strings and authorization/cookie headers, especially email
 handoffs and callback correlation state.
+
+## Tournament Organizer access
+
+Disabled by default. Configure `OrganizerAccess__Enabled`, `OrganizerAccess__AccountConnectUrl` (fixed public HTTPS /organizer-access/connect), `OrganizerAccess__AccountCheckUrl` (distinct private hostname, HTTPS /internal/organizer-access/check), `OrganizerAccess__KeyId` (registered UUID), `OrganizerAccess__PrivateKeyPem` (installation RSA 2048+), `OrganizerAccess__HashKey` (base64 32+ random bytes), `Installation__Key` and Account's pinned `AccountIdentity__PublicKeyPem`. Hash differs from player and privacy keys. Private RSA differs from Account identity and Profile projection keys. Register only its public key in Account. Use a dedicated restricted app-only gateway with trusted TLS, exact origin, no published private listener and no database access. The browser callback is fixed at /organizer-access/complete under the sibling installation origin. The eight-hour local session rechecks Account on each protected operation. Public pages and player sessions do not require that decision. For rotation, register replacement public key and validity before switching the installation private key and ID; revoke old key once verified. Rollback preserves migration 009 and revocation evidence.

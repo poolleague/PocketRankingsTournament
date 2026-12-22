@@ -39,6 +39,7 @@ projection after version 0.8.0's Account-verified player self-registration.
 Neither feature grants organizer access or copies contact data.
 Version 0.10.0 adds fail-closed Production-mode hosting with independently
 encrypted persistent session keys and explicit private ingress requirements.
+Version 0.11.0 implements verified first-Owner access with separate local sessions and per-request private Account checks. Delegated invitations remain separately scoped.
 `docs/CURRENT_RELEASE_HANDOFF.md` is the changing-state source for the active
 branch, implementation, validation, and remaining decisions.
 
