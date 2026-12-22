@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Npgsql;
 
 namespace PocketRankingsTournament.Services;
 
@@ -21,6 +22,14 @@ public sealed class TournamentPrivacy
     {
         var bytes = RandomNumberGenerator.GetBytes(4);
         return "Deleted player " + string.Concat(bytes.Select(value => Alphabet[value % Alphabet.Length]));
+    }
+
+    // Serialize erasure and registration for the same person, including when no local link exists yet.
+    internal static async Task LockPlayerAsync(NpgsqlConnection connection,NpgsqlTransaction transaction,Guid personId,CancellationToken cancellationToken)
+    {
+        await using var command=new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@person,2))",connection,transaction);
+        command.Parameters.AddWithValue("person",personId.ToString("D"));
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     // Retains a one-way product-local suppression capable of blocking a future relink without storing PersonId.

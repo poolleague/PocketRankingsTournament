@@ -68,6 +68,7 @@ public sealed class PostgresPlayerRegistrationStore : IPlayerRegistrationStore
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
+        await TournamentPrivacy.LockPlayerAsync(connection,transaction,identity.PersonId,cancellationToken);
         long eventId;
         long competitionId;
         Guid publicEventId;

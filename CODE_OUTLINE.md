@@ -73,3 +73,5 @@
   and the exact pre-launch gate.
 
 - Owner sign-in and local sessions: `Controllers/OrganizerAccessController.cs`, `Security/TournamentOrganizerAccess.cs`, `Security/OrganizerCookieValidation.cs`, `Services/OrganizerSessionStore.cs`, `Database/009_organizer_access.sql` and `Views/OrganizerAccess/`.
+
+- Signed privacy acknowledgement: `Services/PrivacyReceiptSigner.cs`, `Controllers/InternalPrivacyController.cs`, existing `PrivacyDirectiveVerifier` and privacy erasure store.

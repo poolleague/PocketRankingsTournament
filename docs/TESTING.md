@@ -7,7 +7,7 @@ dotnet build PocketRankingsTournament.slnx -c Release
 dotnet test PocketRankingsTournament.slnx -c Release --no-build
 ```
 
-The 100-test-case suite covers bracket validation, balanced seeding, propagated
+The 102-test-case suite covers bracket validation, balanced seeding, propagated
 odd-field byes, winner
 and loser routing, final/reset shape, unsupported-format refusal, directory
 classification, readable labels, the role matrix, fail-closed entitlement
@@ -73,3 +73,5 @@ Compose configuration on pushes and pull requests. It is evidence only and
 does not deploy or authorize Production.
 
 Version 0.11.0 adds 12 cases (100 total) for browser-secret binding, exact audience/purpose/installation, tamper/expiry/generation and fresh signed private response handling. Local acceptance includes anonymous and wrong-role denial, CSRF, concurrent replay, first-Owner conflict, logout/expiry, cancellation, key and generation revocation, Account outage and restart, independent free-player registration, real Owner event creation, protected migration/backup restore and bounded access checks.
+
+Version 0.12.0: Added two receipt signing and private ingress/key isolation tests to the 100 prior cases. Validate actual signed erasure, linked player session and outbox suppression, retained brackets/history, duplicate/concurrent delivery and registration denial after erasure. Include separate installation fanout and outage/replay evidence. Release suite: 102 cases.
