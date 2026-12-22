@@ -1,6 +1,6 @@
 # Tournament Launch Checklist
 
-Version: 0.11.0 Owner-access development candidate
+Version: 0.12.0 Privacy-delivery development candidate
 
 Passing this checklist provides evidence for an owner launch decision. It does
 not itself authorize DNS, secrets, Sandbox, Production, tags, or a public
@@ -17,7 +17,8 @@ GitHub Release.
   replay receipt, local session, and Account-linked entrant creation.
 - [x] Implement the disabled-by-default signed receiver and replay-resistant receipt contract.
 - [ ] Approve the exact private receiver destination and explicitly activate it with controlled key distribution.
-- [ ] Implement and validate Account acknowledgement persistence, retries/dead-letter handling, and operational alerts.
+- [x] Implement and locally validate Account receipt persistence, retries/dead-letter handling, private status and controlled recovery.
+- [ ] Configure actual private status monitoring and alerting before public activation.
 - [x] Implement disabled-by-default signed Player Profile result projection,
   bounded retries, Owner status, and audited exception requeue.
 - [ ] Approve the exact private Player Profile destination, source registry,

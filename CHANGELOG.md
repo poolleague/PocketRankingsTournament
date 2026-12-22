@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 — Unreleased
+
+- Version 0.12.0 adds installation-signed non-identifying privacy receipts, exact private ingress and race-safe suppression against player registration. Retains competition data, removes Account player links and associated outbox/session data, redacts player-bound audit details while preserving organizer identity.
+- No new schema objects. Existing migration 006 receipts/suppressions, 007 player registration and 008 projection outbox constraints are reused. A transaction advisory lock serializes registration and anonymity, and duplicate receipt acknowledgement requires matching keyed suppression. Player sessions/outbox cascade on link removal; registration history remains with null link and anonymous label. Preserve organizer accounts and competition records. Replay durable Account privacy directives following backup restore.
+
 ## 0.11.0 — Unreleased
 
 - Added disabled-by-default Account-backed Owner sign-in, hashed browser state, revocable local organizer sessions and atomic first-Owner conflict refusal.

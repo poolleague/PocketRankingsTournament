@@ -5,7 +5,7 @@ Last verified: 2026-12-22 (America/New_York)
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/tournament-owner-access` (stacked on `codex/production-security-hardening`)
+- Branch: `codex/privacy-delivery-v1` (stacked on `codex/tournament-owner-access`)
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -203,3 +203,24 @@ Verified 2026-12-22 in a disposable local Production-mode HTTPS fixture:
 - Protected custom-format mode-0600 backup restoration matched the source inventory. No public app/database ports; only the disposable loopback TLS proxy was published. No sensitive/unhandled diagnostic markers detected. All fixture resources and temporary keys removed. Remote Sandbox, production keys, public routing, real email and Stripe remain unactivated.
 
 Tournament 0.11.0 final local image: `sha256:c143ad95a5e5387733d47edafffea480272e4a749af3124fc4c3ca115104f9b2`. Backup restored eight numbered migration-ledger entries (002–009), one Owner grant, 12 organizer session rows, one event, and one Account registration.
+
+## 0.12.0 privacy delivery candidate
+
+Version 0.12.0 adds installation-signed non-identifying privacy receipts, exact private ingress and race-safe suppression against player registration. Retains competition data, removes Account player links and associated outbox/session data, redacts player-bound audit details while preserving organizer identity.
+
+No new schema objects. Existing migration 006 receipts/suppressions, 007 player registration and 008 projection outbox constraints are reused. A transaction advisory lock serializes registration and anonymity, and duplicate receipt acknowledgement requires matching keyed suppression. Player sessions/outbox cascade on link removal; registration history remains with null link and anonymous label. Preserve organizer accounts and competition records. Replay durable Account privacy directives following backup restore.
+
+Private Sandbox, public DNS, real email/payment and Production activation remain separately approved.
+
+Verified 2026-12-22 in disposable Production-mode PostgreSQL/TLS fixtures for Account, one Player Profile and two independent Tournament installations.
+
+- Release suite totals: Account 55/55, Player Profile 50/50, Tournament 102/102. NuGet advisory scans reported no known vulnerable packages from configured sources.
+- Actual Account irreversible opt-out with current-password verification and CSRF; concurrent first submissions produced one request. Both separate Tournament registrations and Profile session/aggregate were created through real handoff flows. Erasure removed player links, sessions, aggregates, inbox source identifiers and queued result projections while retaining event/entrant records, anonymized label and independent organizer identity.
+- One Tournament receiver was unavailable; the other two acknowledged before it recovered and retried. Invalid receipt key failed closed into Needs attention; controlled retry accepted a fresh signed duplicate. Private direct wrong-purpose/installation returned 401, conflicting request/person 409, valid duplicate 200. A signed future result was refused as suppressed_privacy. New player-only Account handoffs stopped immediately after opt-out.
+- Recreated the application after an expired lease; a new fenced attempt recovered. The eighth failed attempt moved to Needs attention and audited operator requeue recovered it. New destination discovery materialized all known requests; an unconfigured third Tournament stayed pending and private status reported HTTP 503. League stayed pending throughout.
+- Restored mode-0600 pre-erasure backups of Player Profile and one Tournament, then replayed durable completed Account directives before reopening the fixture. Suppression and non-identifying receipts were recreated.
+- Bounded actual worker load: 20 requests, 60 matching signed acknowledgements, zero load failures, 40.4 seconds. Maximum sampled readiness: Account 32.8 ms, Profile 28.3 ms, Tournament installations 25.4 and 19.8 ms. Local observation only.
+- Authenticated Account consent and status were checked at 1440x900, 390x844 and 844x390, including keyboard confirmation, wrong-password refusal and no document overflow/script errors. Both mobile Lighthouse audits scored Performance 100, Accessibility 100, Best Practices 100, Agentic Browsing 100, SEO 90 (missing meta description on private page). Back/forward cache is unavailable on authenticated no-store pages.
+- Final protected restore matched all four database inventories. Account retained 24 fictional requests, 96 installation targets, 82 attempt rows and three destinations. Each consumer retained 24 suppressions/receipts; Profile retained zero profiles; each Tournament retained its original event and zero person links. Final private aggregate: 72 acknowledged, 24 unconfigured pending, 24 League pending; no in-flight or needs-attention targets. No app/database host port or detected sensitive/unhandled diagnostic markers. Disposable stacks, backups, networks and keys removed.
+
+Final validated local tournament image: `sha256:037bc3fec371a115875ca2f02fc6392f6f4ba4775c0a39026b38bfad440a753e`.

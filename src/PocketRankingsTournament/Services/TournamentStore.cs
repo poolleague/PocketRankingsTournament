@@ -378,13 +378,23 @@ public sealed partial class PostgresTournamentStore : ITournamentStore
     {
         await using var connection = await _dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using (var prior = new NpgsqlCommand("SELECT participants_anonymized FROM privacy.anonymization_receipts WHERE request_id=@request", connection, transaction))
+        await TournamentPrivacy.LockPlayerAsync(connection,transaction,directive.PersonId,cancellationToken);
+        await using (var prior = new NpgsqlCommand("""
+            SELECT r.participants_anonymized,EXISTS(SELECT 1 FROM privacy.identity_suppressions s
+                WHERE s.first_request_id=r.request_id AND s.suppression_hash=@hash)
+            FROM privacy.anonymization_receipts r WHERE r.request_id=@request
+            """,connection,transaction))
         {
-            prior.Parameters.AddWithValue("request", directive.RequestId);
-            if (await prior.ExecuteScalarAsync(cancellationToken) is int priorCount)
+            prior.Parameters.AddWithValue("request",directive.RequestId);
+            prior.Parameters.AddWithValue("hash",_privacy.Hash(directive.PersonId));
+            await using var reader=await prior.ExecuteReaderAsync(cancellationToken);
+            if(await reader.ReadAsync(cancellationToken))
             {
+                var count=reader.GetInt32(0);
+                var matchingSuppression=reader.GetBoolean(1);
+                await reader.DisposeAsync();
                 await transaction.CommitAsync(cancellationToken);
-                return new(directive.RequestId, true, true, priorCount);
+                return new(directive.RequestId,matchingSuppression,true,count);
             }
         }
 
@@ -414,9 +424,27 @@ public sealed partial class PostgresTournamentStore : ITournamentStore
                 entrantUpdate.Parameters.AddWithValue("participant", participant.Id);
                 await entrantUpdate.ExecuteNonQueryAsync(cancellationToken);
             }
-            await using (var redactAudit = new NpgsqlCommand("UPDATE audit.entries SET actor_person_uuid=CASE WHEN actor_person_uuid=@person THEN NULL ELSE actor_person_uuid END, actor_display_name=replace(COALESCE(actor_display_name,''),@old,@label), reason=replace(COALESCE(reason,''),@old,@label), before_json=CASE WHEN before_json IS NULL THEN NULL ELSE replace(replace(before_json::text,@old,@label),@person_text,@label)::jsonb END, after_json=CASE WHEN after_json IS NULL THEN NULL ELSE replace(replace(after_json::text,@old,@label),@person_text,@label)::jsonb END WHERE actor_person_uuid=@person OR actor_display_name LIKE '%' || @old || '%' OR reason LIKE '%' || @old || '%' OR before_json::text LIKE '%' || @old || '%' OR after_json::text LIKE '%' || @old || '%'", connection, transaction))
+            // Redact player-associated evidence via exact participant/event membership and actor UUID; organizer identity is retained.
+            // Structured JSON is removed when it contains a player identifier instead of modifying serialized JSON text.
+            await using (var redactAudit = new NpgsqlCommand("""
+                UPDATE audit.entries a SET
+                  actor_person_uuid=CASE WHEN a.actor_person_uuid=@person AND a.actor_role='player' THEN NULL ELSE a.actor_person_uuid END,
+                  actor_display_name=CASE WHEN a.actor_person_uuid=@person AND a.actor_role='player' THEN @label ELSE a.actor_display_name END,
+                  reason=CASE WHEN reason IS NULL THEN NULL ELSE replace(replace(reason,@old,@label),@person_text,@label) END,
+                  before_json=CASE WHEN position(@person_text in COALESCE(before_json::text,''))>0 OR position(trim(both '"' FROM to_jsonb(@old::text)::text) in COALESCE(before_json::text,''))>0 THEN NULL ELSE before_json END,
+                  after_json=CASE WHEN position(@person_text in COALESCE(after_json::text,''))>0 OR position(trim(both '"' FROM to_jsonb(@old::text)::text) in COALESCE(after_json::text,''))>0 THEN NULL ELSE after_json END
+                WHERE (a.actor_person_uuid=@person AND a.actor_role='player')
+                  OR (a.target_uuid IN (SELECT event_item.public_uuid FROM tourn.entrant_members m
+                    JOIN tourn.entrants e ON e.entrant_id=m.entrant_id JOIN tourn.competitions c ON c.competition_id=e.competition_id
+                    JOIN tourn.events event_item ON event_item.event_id=c.event_id WHERE m.participant_id=@participant)
+                    AND (position(@old in COALESCE(reason,''))>0 OR position(@person_text in COALESCE(reason,''))>0
+                        OR position(trim(both '"' FROM to_jsonb(@old::text)::text) in COALESCE(before_json::text,''))>0
+                        OR position(trim(both '"' FROM to_jsonb(@old::text)::text) in COALESCE(after_json::text,''))>0
+                        OR position(@person_text in COALESCE(before_json::text,''))>0 OR position(@person_text in COALESCE(after_json::text,''))>0))
+                """, connection, transaction))
             {
                 redactAudit.Parameters.AddWithValue("person", directive.PersonId);
+                redactAudit.Parameters.AddWithValue("participant",participant.Id);
                 redactAudit.Parameters.AddWithValue("person_text", directive.PersonId.ToString());
                 redactAudit.Parameters.AddWithValue("old", participant.Name);
                 redactAudit.Parameters.AddWithValue("label", label);

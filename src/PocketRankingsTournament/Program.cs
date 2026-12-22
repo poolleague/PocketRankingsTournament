@@ -86,6 +86,7 @@ public class Program
             throw new InvalidOperationException("AccountIdentity:PublicKeyPem and Installation:Key are required when the privacy receiver is enabled.");
         builder.Services.AddSingleton(new TournamentPrivacy(privacyKey ?? "development-only-tournament-privacy-key"));
         builder.Services.AddSingleton<PrivacyDirectiveVerifier>();
+        builder.Services.AddSingleton<PrivacyReceiptSigner>();
         builder.Services.AddHealthChecks();
 
         var connectionString = builder.Configuration.GetConnectionString("TournamentDatabase");
@@ -142,7 +143,10 @@ public class Program
             }
         }
 
+        if (privacyReceiverEnabled && string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Privacy receiving requires the isolated Tournament PostgreSQL database.");
         var app = builder.Build();
+        _ = app.Services.GetRequiredService<PrivacyReceiptSigner>();
         if (hostingSecurity is not null) ProductionHostingSecurity.VerifyKeyRing(app.Services);
         var playerAccess = app.Services.GetRequiredService<TournamentPlayerAccessOptions>();
         if (playerAccess.ValidationError is { } playerAccessError) throw new InvalidOperationException(playerAccessError);

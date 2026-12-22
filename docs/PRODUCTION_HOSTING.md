@@ -1,6 +1,6 @@
 # Tournament Production-mode hosting
 
-Version 0.11.0 development candidate. Run private Sandbox certification
+Version 0.12.0 development candidate. Run private Sandbox certification
 before any Production launch. This manifest is an operational contract; it
 does not authorize DNS, live secrets, provider activation or Production changes.
 
@@ -154,3 +154,7 @@ handoffs and callback correlation state.
 ## Tournament Organizer access
 
 Disabled by default. Configure `OrganizerAccess__Enabled`, `OrganizerAccess__AccountConnectUrl` (fixed public HTTPS /organizer-access/connect), `OrganizerAccess__AccountCheckUrl` (distinct private hostname, HTTPS /internal/organizer-access/check), `OrganizerAccess__KeyId` (registered UUID), `OrganizerAccess__PrivateKeyPem` (installation RSA 2048+), `OrganizerAccess__HashKey` (base64 32+ random bytes), `Installation__Key` and Account's pinned `AccountIdentity__PublicKeyPem`. Hash differs from player and privacy keys. Private RSA differs from Account identity and Profile projection keys. Register only its public key in Account. Use a dedicated restricted app-only gateway with trusted TLS, exact origin, no published private listener and no database access. The browser callback is fixed at /organizer-access/complete under the sibling installation origin. The eight-hour local session rechecks Account on each protected operation. Public pages and player sessions do not require that decision. For rotation, register replacement public key and validity before switching the installation private key and ID; revoke old key once verified. Rollback preserves migration 009 and revocation evidence.
+
+## 0.12.0 privacy delivery
+
+PrivacyReceiver__Enabled remains disabled by default. Configure PrivacyReceiver__PrivateHost and PrivacyReceiver__PublicHost (distinct, both in AllowedHosts), Installation__Key, AccountIdentity__PublicKeyPem, PrivacyReceiver__ReceiptKeyId (UUID), and unique PrivacyReceiver__ReceiptPrivateKeyPem (RSA 2048+). Receipt key differs from Organizer and Profile projection keys. Register its public key only in Account. Public ingress refuses /internal/*, private route accepts only signed, current exact-installation directives. Restore must replay all completed privacy deliveries before re-opening the installation.
