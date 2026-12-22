@@ -1,0 +1,19 @@
+@model bool
+@{ ViewData["Title"] = "Organizer sign in"; }
+<section class="empty-page">
+    <h1>Organizer sign in</h1>
+    <p class="lede">Use your verified Pocket Rankings Account to manage this Tournament installation.</p>
+    <p>If your subscription access has expired, please update payment or contact support.</p>
+    @if (Model)
+    {
+        <form method="post" action="/organizer-access/start">
+            @Html.AntiForgeryToken()
+            <button class="button" type="submit">Continue to Account</button>
+        </form>
+    }
+    else
+    {
+        <p>Organizer access is currently unavailable. Contact support for assistance.</p>
+    }
+    <p><a href="/tournaments">View public tournaments</a></p>
+</section>

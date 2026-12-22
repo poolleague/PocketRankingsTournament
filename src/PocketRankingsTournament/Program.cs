@@ -33,6 +33,13 @@ public class Program
         builder.Services.AddSingleton<TournamentPlayerAccessOptions>();
         builder.Services.AddSingleton<TournamentPlayerAccessSecurity>();
         builder.Services.AddSingleton<TournamentPlayerIdentityVerifier>();
+        builder.Services.AddSingleton<TournamentOrganizerAccessOptions>();
+        builder.Services.AddSingleton<OrganizerAccessSecurity>();
+        builder.Services.AddSingleton<TournamentOrganizerIdentityVerifier>();
+        builder.Services.AddSingleton<OrganizerAccessClient>();
+        builder.Services.AddHttpClient("OrganizerAccess", client => client.Timeout = TimeSpan.FromSeconds(4))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        builder.Logging.AddFilter("System.Net.Http.HttpClient.OrganizerAccess", LogLevel.Warning);
         builder.Services.AddSingleton<TournamentProfileProjectionOptions>();
         builder.Services.AddSingleton<TournamentProfileProjectionSigner>();
         builder.Services.AddHttpClient("PlayerProfileProjection", client => client.Timeout = TimeSpan.FromSeconds(15))
@@ -50,19 +57,10 @@ public class Program
                     : CookieSecurePolicy.Always;
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = false;
-                options.LoginPath = builder.Environment.IsDevelopment() ? "/development/access" : "/account-required";
+                options.LoginPath = builder.Environment.IsDevelopment() && !builder.Configuration.GetValue<bool>("OrganizerAccess:Enabled")
+                    ? "/development/access" : "/organizer-access";
                 options.AccessDeniedPath = "/access-denied";
-                options.Events.OnValidatePrincipal = async context =>
-                {
-                    var handle = context.Principal?.FindFirst(PlayerAccessController.PlayerSessionClaim)?.Value;
-                    if (string.IsNullOrWhiteSpace(handle)) return;
-                    var store = context.HttpContext.RequestServices.GetRequiredService<IPlayerRegistrationStore>();
-                    if (await store.ValidateSessionAsync(handle, context.HttpContext.RequestAborted) is null)
-                    {
-                        context.RejectPrincipal();
-                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                    }
-                };
+                options.Events.OnValidatePrincipal = OrganizerCookieValidation.ValidateAsync;
             });
         builder.Services.AddAntiforgery(options =>
         {
@@ -98,6 +96,7 @@ public class Program
             builder.Services.AddHostedService<PostgresSchemaInitializer>();
             builder.Services.AddScoped<ITournamentStore, PostgresTournamentStore>();
             builder.Services.AddScoped<IPlayerRegistrationStore, PostgresPlayerRegistrationStore>();
+            builder.Services.AddScoped<OrganizerSessionStore>();
             builder.Services.AddScoped<IProfileProjectionStore, PostgresProfileProjectionStore>();
             builder.Services.AddHostedService<ProfileProjectionDeliveryWorker>();
             builder.Services.AddHealthChecks().AddCheck<TournamentReadinessCheck>("tournament_database", tags: new[] { "ready" }, timeout: TimeSpan.FromSeconds(3));
@@ -113,6 +112,34 @@ public class Program
         {
             // A deployed installation must never appear healthy while silently serving fictional in-memory data.
             throw new InvalidOperationException("ConnectionStrings:TournamentDatabase is required outside Development.");
+        }
+
+        var organizerOptions = new TournamentOrganizerAccessOptions(builder.Configuration, builder.Environment);
+        if (organizerOptions.ValidationError is { } organizerError) throw new InvalidOperationException(organizerError);
+        if (organizerOptions.Enabled)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("Organizer access requires the isolated Tournament PostgreSQL database.");
+            ProductionHostingSecurity.RequireHashKey(builder.Configuration, "OrganizerAccess:HashKey");
+            ProductionHostingSecurity.RequireRsaKey(builder.Configuration, "AccountIdentity:PublicKeyPem", privateKey: false);
+            ProductionHostingSecurity.RequireRsaKey(builder.Configuration, "OrganizerAccess:PrivateKeyPem", privateKey: true);
+            if (!builder.Environment.IsDevelopment() || !string.IsNullOrWhiteSpace(privacyKey))
+                ProductionHostingSecurity.RequireDistinctHashKeys(builder.Configuration, "Privacy:SuppressionHashKey", "OrganizerAccess:HashKey");
+            if (builder.Configuration.GetValue<bool>("PlayerAccess:Enabled"))
+                ProductionHostingSecurity.RequireDistinctHashKeys(builder.Configuration, "PlayerAccess:HashKey", "OrganizerAccess:HashKey");
+            using var organizerKey = System.Security.Cryptography.RSA.Create();
+            using var identityKey = System.Security.Cryptography.RSA.Create();
+            organizerKey.ImportFromPem(organizerOptions.PrivateKeyPem);
+            identityKey.ImportFromPem(organizerOptions.PublicKeyPem);
+            if (organizerKey.ExportSubjectPublicKeyInfo().SequenceEqual(identityKey.ExportSubjectPublicKeyInfo()))
+                throw new InvalidOperationException("The installation signing key must be distinct from Account's identity key.");
+            if (builder.Configuration.GetValue<bool>("PlayerProfileProjection:Enabled"))
+            {
+                using var projectionKey = System.Security.Cryptography.RSA.Create();
+                projectionKey.ImportFromPem(builder.Configuration["PlayerProfileProjection:PrivateKeyPem"]!);
+                if (organizerKey.ExportSubjectPublicKeyInfo().SequenceEqual(projectionKey.ExportSubjectPublicKeyInfo()))
+                    throw new InvalidOperationException("Organizer and Profile projection signing keys must be distinct.");
+            }
         }
 
         var app = builder.Build();
@@ -141,7 +168,14 @@ public class Program
             // These headers keep organizer data out of embedding/referrer channels without weakening the public bracket surface.
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
-            context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+            // Chromium applies form-action to POST redirects. Permit only the registered Account origin
+            // from the public registration or Organizer sign-in pages that initiate a handoff.
+            var formActions = "'self'";
+            if (organizerOptions.Enabled && context.Request.Path.Equals("/organizer-access", StringComparison.OrdinalIgnoreCase))
+                formActions += " " + new Uri(organizerOptions.ConnectUrl).GetLeftPart(UriPartial.Authority);
+            if (playerAccess.Enabled && context.Request.Path.StartsWithSegments("/tournaments"))
+                formActions += " " + new Uri(playerAccess.AccountConnectUrl).GetLeftPart(UriPartial.Authority);
+            context.Response.Headers["Content-Security-Policy"] = $"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action {formActions}; frame-ancestors 'none'; base-uri 'self'";
             await next();
         });
 

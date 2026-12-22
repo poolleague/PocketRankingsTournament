@@ -18,3 +18,12 @@
 .placement-list{display:grid;gap:10px;list-style:none;margin:0;padding:0}.placement-list li{align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;padding:15px 18px}.placement-list span{font-size:18px}
 @media print{.side-nav,.mobile-topbar,.site-footer,.event-tabs,.now-strip,.secondary-button,.button,form{display:none!important}.app-shell{display:block}.main-column main{max-width:none;padding:0}.panel,.match-card{box-shadow:none;break-inside:avoid}.bracket-board{display:flex;overflow:visible}.round-column{flex:1 1 0;min-width:150px}.page-section{margin-top:20px}}
 .registration-callout{align-items:center;background:#e3f2eb;border:1px solid #a9d3c1;border-radius:14px;display:flex;gap:24px;justify-content:space-between;margin-top:20px;padding:20px}.registration-callout h2{margin:5px 0}.registration-callout p:last-child{color:var(--muted);margin-bottom:0}.registration-list{display:grid;gap:12px;margin:20px 0}.registration-list article{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}.registration-list h2{margin:5px 0}.registration-list p:last-child{color:var(--muted)}.narrow{max-width:720px}@media(max-width:600px){.registration-callout{align-items:stretch;display:grid}.registration-callout .button{width:100%}}
+
+/* Keep the compact menu reachable by keyboard while its closed links stay out of the tab order. */
+@media screen and (max-width:900px) {
+    .nav-toggle { display:block; position:fixed; width:1px; height:1px; clip-path:inset(50%); }
+    .side-nav { visibility:hidden; }
+    .nav-toggle:checked ~ .app-shell .side-nav { visibility:visible; }
+    .nav-toggle:focus-visible ~ .app-shell .mobile-topbar label { outline:3px solid var(--gold); outline-offset:3px; }
+    .mobile-topbar label { padding:10px 0; cursor:pointer; }
+}

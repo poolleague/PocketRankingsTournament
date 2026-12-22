@@ -15,9 +15,9 @@
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <input class="nav-toggle" type="checkbox" id="nav-toggle" aria-label="Toggle main menu" />
+    <input class="nav-toggle" type="checkbox" id="nav-toggle" aria-label="Toggle main menu" aria-controls="tournament-side-nav" />
     <div class="app-shell">
-        <aside class="side-nav">
+        <aside class="side-nav" id="tournament-side-nav">
             <a class="side-brand" href="/">
                 <span class="brand-mark" aria-hidden="true">8</span>
                 <span><strong>PocketRankings.com</strong><small>Tournament</small></span>
@@ -46,7 +46,11 @@
                         }
                     }
                 }
-                else if (HostEnvironment.IsDevelopment())
+                @if (User.Identity?.IsAuthenticated != true || isAccountPlayer)
+                {
+                    <a class="@(controller == "OrganizerAccess" ? "active" : null)" aria-current="@(controller == "OrganizerAccess" ? "page" : null)" href="/organizer-access">Organizer sign in</a>
+                }
+                @if (HostEnvironment.IsDevelopment() && User.Identity?.IsAuthenticated != true)
                 {
                     <a href="/development/access">Development access</a>
                 }
@@ -70,7 +74,7 @@
         <div class="main-column">
             <label class="nav-scrim" for="nav-toggle" aria-hidden="true"></label>
             <header class="mobile-topbar">
-                <label for="nav-toggle" aria-controls="main-menu">Menu</label>
+                <label for="nav-toggle">Menu</label>
                 <strong>Tournament</strong>
                 <a href="/tournaments">Events</a>
             </header>

@@ -67,3 +67,5 @@ Start with `docs/OPERATIONS.md` for the tournament-day workflow and
 `docs/LAUNCH_CHECKLIST.md` for the remaining environment decisions and launch
 gate. Runtime dependency purpose and licensing are recorded in
 `docs/THIRD_PARTY.md`. No DNS or deployment has been configured.
+
+Version 0.11.0 adds verified Tournament Owner sign-in with a browser-bound challenge, atomic local Owner link, revocable organizer session and a fresh signed Account decision on each protected operation. Public tournament views and free-player registration remain independent. Configuration and rotation are in `docs/PRODUCTION_HOSTING.md`.

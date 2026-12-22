@@ -80,19 +80,10 @@ public sealed class TournamentPlayerIdentityVerifier
     {
         identity = new TournamentPlayerIdentity(Guid.Empty, Guid.Empty, "", "", default, default);
         if (!options.Enabled || options.ValidationError is not null) return false;
-        var parts = token.Split('.');
-        if (parts.Length != 3 || !TryDecode(parts[0], out var headerBytes) || !TryDecode(parts[1], out var payloadBytes) || !TryDecode(parts[2], out var signature)) return false;
+        if (!TryReadSignedPayload(token, options.AccountPublicKeyPem, out var payload)) return false;
+        using var verified = payload;
         try
         {
-            using var header = JsonDocument.Parse(headerBytes);
-            if (header.RootElement.GetProperty("alg").GetString() != "RS256"
-                || header.RootElement.GetProperty("typ").GetString() != "JWT"
-                || header.RootElement.GetProperty("kid").GetString() != ExpectedKeyId) return false;
-            using var rsa = RSA.Create();
-            rsa.ImportFromPem(options.AccountPublicKeyPem);
-            if (!rsa.VerifyData(Encoding.UTF8.GetBytes($"{parts[0]}.{parts[1]}"), signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) return false;
-
-            using var payload = JsonDocument.Parse(payloadBytes);
             var root = payload.RootElement;
             if (root.GetProperty("iss").GetString() != "pocketrankings-account"
                 || root.GetProperty("aud").GetString() != "tournament"
@@ -109,6 +100,31 @@ public sealed class TournamentPlayerIdentityVerifier
             return true;
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or CryptographicException or FormatException or ArgumentOutOfRangeException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    // Shares only signature/header parsing; each receiver still requires its own signed purpose and access claims.
+    internal static bool TryReadSignedPayload(string token, string publicKeyPem, out JsonDocument payload)
+    {
+        payload = null!;
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 12000) return false;
+        var parts = token.Split('.');
+        if (parts.Length != 3 || !TryDecode(parts[0], out var headerBytes) || !TryDecode(parts[1], out var payloadBytes) || !TryDecode(parts[2], out var signature)) return false;
+        try
+        {
+            using var header = JsonDocument.Parse(headerBytes);
+            if (header.RootElement.GetProperty("alg").GetString() != "RS256"
+                || header.RootElement.GetProperty("typ").GetString() != "JWT"
+                || header.RootElement.GetProperty("kid").GetString() != ExpectedKeyId) return false;
+            using var rsa = RSA.Create();
+            rsa.ImportFromPem(publicKeyPem);
+            if (rsa.KeySize < 2048 || !rsa.VerifyData(Encoding.UTF8.GetBytes($"{parts[0]}.{parts[1]}"), signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) return false;
+            payload = JsonDocument.Parse(payloadBytes);
+            return true;
+        }
+        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or CryptographicException or FormatException or ArgumentException or InvalidOperationException)
         {
             return false;
         }

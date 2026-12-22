@@ -7,7 +7,7 @@ dotnet build PocketRankingsTournament.slnx -c Release
 dotnet test PocketRankingsTournament.slnx -c Release --no-build
 ```
 
-The 88-test-case suite covers bracket validation, balanced seeding, propagated
+The 100-test-case suite covers bracket validation, balanced seeding, propagated
 odd-field byes, winner
 and loser routing, final/reset shape, unsupported-format refusal, directory
 classification, readable labels, the role matrix, fail-closed entitlement
@@ -31,7 +31,7 @@ Runtime checks must additionally verify anonymous organizer denial, Owner and
 Tournament Director mutation access, Scorekeeper mutation denial, CSRF failure,
 private-draft non-disclosure, a complete draft-to-archive history flow, and
 desktop/390px layouts, Help, print styling, and CSV downloads. Docker validation
-must apply all eight PostgreSQL migrations
+must apply all nine PostgreSQL migrations
 twice, verify constraints/triggers/indexes including unique privacy token receipts, call `/health`, and prove database
 state survives an application-container restart before deployment review.
 The operational walkthrough must create a competition, register at least four
@@ -71,3 +71,5 @@ certificate rejection, and antiforgery inclusion on player forms.
 The GitHub workflow repeats Release build, tests, dependency advisories, and
 Compose configuration on pushes and pull requests. It is evidence only and
 does not deploy or authorize Production.
+
+Version 0.11.0 adds 12 cases (100 total) for browser-secret binding, exact audience/purpose/installation, tamper/expiry/generation and fresh signed private response handling. Local acceptance includes anonymous and wrong-role denial, CSRF, concurrent replay, first-Owner conflict, logout/expiry, cancellation, key and generation revocation, Account outage and restart, independent free-player registration, real Owner event creation, protected migration/backup restore and bounded access checks.

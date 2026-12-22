@@ -1,11 +1,11 @@
 # Current Release Handoff
 
-Last verified: 2026-12-21 (America/New_York)
+Last verified: 2026-12-22 (America/New_York)
 
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/production-security-hardening` (stacked on `codex/player-profile-projection-v1`)
+- Branch: `codex/tournament-owner-access` (stacked on `codex/production-security-hardening`)
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -186,3 +186,20 @@ Last verified: 2026-12-21 (America/New_York)
 Serve amateur leagues, rooms, bars, clubs, fundraisers, and community events.
 Keep the Pocket Rankings family resemblance while optimizing Tournament for
 venue operations and player phone use. See `COMPETITIVE_RECON.md`.
+
+## 0.11.0 Tournament Owner access
+
+Owner handoff, atomic local binding, hashed browser state/session, live private signed authorization, payment/support guidance, local sign-out and migration 009 are implemented. Free-player registration remains separate. The initial workflow exposed a PostgreSQL UTC-only timestamp requirement; event creation now writes UTC and retains the venue timezone. The remote Sandbox and public launch gates remain open.
+
+Verified 2026-12-22 in a disposable local Production-mode HTTPS fixture:
+
+- Account Release tests 48/48 and Tournament 100/100, no known vulnerable packages from the configured NuGet sources.
+- Valid Owner sign-in, wrong browser/owner denial, concurrent callback replay (exactly one accepted), anonymous access and missing CSRF refusal, conflicting first Owner, local logout and expiry.
+- The private endpoint is unavailable from public ingress. Current entitlement, cancellation, key revocation and Account credential-generation changes deny immediately; Account outage blocks organizer actions while public pages remain available. Recreated apps retained valid local sessions and schema.
+- Actual Owner creates a private event and competition, opens registration, free player registers independently, and player cannot read or mutate organizer operations. Local role revocation refuses subsequent handoff.
+- Browser workflows at 1440x900, 390x844 and 844x390 had no document overflow or page-script error; mobile checkbox menu is keyboard-operable, and actual browser player registration works.
+- Mobile Lighthouse on Organizer sign-in and authenticated dashboard scored 100 in Performance, Accessibility, Best Practices, SEO and Agentic Browsing. Authenticated back/forward cache was unavailable on the protected no-store screen. The public report was valid and complete despite a Windows Chrome launcher temporary-folder cleanup error.
+- Fifty authenticated live access checks after recreation: median 12.6 ms, maximum 38.5 ms, all successful. This is a bounded local observation, not remote capacity certification.
+- Protected custom-format mode-0600 backup restoration matched the source inventory. No public app/database ports; only the disposable loopback TLS proxy was published. No sensitive/unhandled diagnostic markers detected. All fixture resources and temporary keys removed. Remote Sandbox, production keys, public routing, real email and Stripe remain unactivated.
+
+Tournament 0.11.0 final local image: `sha256:c143ad95a5e5387733d47edafffea480272e4a749af3124fc4c3ca115104f9b2`. Backup restored eight numbered migration-ledger entries (002–009), one Owner grant, 12 organizer session rows, one event, and one Account registration.

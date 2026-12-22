@@ -71,3 +71,5 @@
 - `docs/THIRD_PARTY.md` — runtime dependency purpose and license inventory.
 - `docs/OPERATIONS.md` and `docs/LAUNCH_CHECKLIST.md` — tournament-day operation
   and the exact pre-launch gate.
+
+- Owner sign-in and local sessions: `Controllers/OrganizerAccessController.cs`, `Security/TournamentOrganizerAccess.cs`, `Security/OrganizerCookieValidation.cs`, `Services/OrganizerSessionStore.cs`, `Database/009_organizer_access.sql` and `Views/OrganizerAccess/`.
