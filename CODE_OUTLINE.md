@@ -75,3 +75,5 @@
 - Owner sign-in and local sessions: `Controllers/OrganizerAccessController.cs`, `Security/TournamentOrganizerAccess.cs`, `Security/OrganizerCookieValidation.cs`, `Services/OrganizerSessionStore.cs`, `Database/009_organizer_access.sql` and `Views/OrganizerAccess/`.
 
 - Signed privacy acknowledgement: `Services/PrivacyReceiptSigner.cs`, `Controllers/InternalPrivacyController.cs`, existing `PrivacyDirectiveVerifier` and privacy erasure store.
+
+Production database separation: Services/DatabaseRoleSecurity.cs verifies the migration and runtime identities, applies exact grants and publishes the migration-owned schema contract. deployment/postgres/roles.sql and bootstrap.sh run only in the protected one-shot role provisioner; the normal app verifies the contract without startup DDL.

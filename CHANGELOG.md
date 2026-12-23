@@ -130,3 +130,7 @@
 - Documented competitive reconnaissance and the amateur/community product
   direction. No payments, external delivery, Account token consumption,
   cross-product transport, DNS, or deployment is included.
+
+## 0.13.0
+
+- Separate one-shot database bootstrap/ownership and schema migration from the normal application runtime. Add migration-owned release marker, deny privileged runtime connections and enforce explicit grants.

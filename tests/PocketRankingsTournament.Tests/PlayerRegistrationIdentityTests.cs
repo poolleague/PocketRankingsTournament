@@ -41,7 +41,11 @@ public sealed class PlayerRegistrationIdentityTests
         var verifier = CreateVerifier(rsa, "room-one");
         Assert.False(verifier.TryVerify(Token(rsa, now.AddMinutes(-10), "room-one"), now, out _));
         var token = Token(rsa, now, "room-one");
-        Assert.False(verifier.TryVerify(token[..^2] + "aa", now, out _));
+        // Change a full signature sextet; the final base64url padding bits may decode to the same bytes.
+        var signatureStart = token.LastIndexOf('.') + 1;
+        var changedSignatureCharacter = token[signatureStart] == 'A' ? 'B' : 'A';
+        var tampered = token[..signatureStart] + changedSignatureCharacter + token[(signatureStart + 1)..];
+        Assert.False(verifier.TryVerify(tampered, now, out _));
     }
 
     [Fact]
