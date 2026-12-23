@@ -12,8 +12,13 @@ namespace PocketRankingsTournament;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
+        if (args is ["--migrate-database"])
+        {
+            await DatabaseRoleSecurity.MigrateAsync(connection => PostgresSchemaInitializer.ApplyAsync(connection, AppContext.BaseDirectory, CancellationToken.None));
+            return;
+        }
         var builder = WebApplication.CreateBuilder(args);
         ProductionHostingSecurity.AddSecretFiles(builder.Configuration);
         using var hostingSecurity = ProductionHostingSecurity.Configure(builder, "pocketrankings-tournament");
@@ -94,7 +99,7 @@ public class Program
         {
             // One data source owns the connection pool; repositories must not create per-request pools.
             builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
-            builder.Services.AddHostedService<PostgresSchemaInitializer>();
+            if (builder.Environment.IsDevelopment()) builder.Services.AddHostedService<PostgresSchemaInitializer>();
             builder.Services.AddScoped<ITournamentStore, PostgresTournamentStore>();
             builder.Services.AddScoped<IPlayerRegistrationStore, PostgresPlayerRegistrationStore>();
             builder.Services.AddScoped<OrganizerSessionStore>();
@@ -145,6 +150,8 @@ public class Program
 
         if (privacyReceiverEnabled && string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("Privacy receiving requires the isolated Tournament PostgreSQL database.");
+        if (!builder.Environment.IsDevelopment())
+            await DatabaseRoleSecurity.VerifyRuntimeAsync(connectionString!);
         var app = builder.Build();
         _ = app.Services.GetRequiredService<PrivacyReceiptSigner>();
         if (hostingSecurity is not null) ProductionHostingSecurity.VerifyKeyRing(app.Services);

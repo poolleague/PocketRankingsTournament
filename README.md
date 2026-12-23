@@ -71,3 +71,5 @@ gate. Runtime dependency purpose and licensing are recorded in
 Version 0.11.0 adds verified Tournament Owner sign-in with a browser-bound challenge, atomic local Owner link, revocable organizer session and a fresh signed Account decision on each protected operation. Public tournament views and free-player registration remain independent. Configuration and rotation are in `docs/PRODUCTION_HOSTING.md`.
 
 Version 0.12.0 adds installation-signed non-identifying privacy receipts, exact private ingress and race-safe suppression against player registration. Retains competition data, removes Account player links and associated outbox/session data, redacts player-bound audit details while preserving organizer identity.
+
+Database hosting: the one-shot migration service reuses existing idempotent schema contracts and stamps its exact release marker. The normal application validates the restricted runtime identity and marker before startup. See docs/PRODUCTION_HOSTING.md.

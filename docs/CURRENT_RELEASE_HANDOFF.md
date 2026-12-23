@@ -5,7 +5,7 @@ Last verified: 2026-12-22 (America/New_York)
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/privacy-delivery-v1` (stacked on `codex/tournament-owner-access`)
+- Branch: `codex/postgres-least-privilege` (stacked on `codex/privacy-delivery-v1`)
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -224,3 +224,20 @@ Verified 2026-12-22 in disposable Production-mode PostgreSQL/TLS fixtures for Ac
 - Final protected restore matched all four database inventories. Account retained 24 fictional requests, 96 installation targets, 82 attempt rows and three destinations. Each consumer retained 24 suppressions/receipts; Profile retained zero profiles; each Tournament retained its original event and zero person links. Final private aggregate: 72 acknowledged, 24 unconfigured pending, 24 League pending; no in-flight or needs-attention targets. No app/database host port or detected sensitive/unhandled diagnostic markers. Disposable stacks, backups, networks and keys removed.
 
 Final validated local tournament image: `sha256:037bc3fec371a115875ca2f02fc6392f6f4ba4775c0a39026b38bfad440a753e`.
+
+## 0.13.0 PostgreSQL role separation
+
+The standalone deployment now uses the original product-local bootstrap database identity only in a protected one-shot role provisioner. It transfers existing known schemas and objects to the non-superuser migration owner, then the one-shot exact application image applies idempotent schema and grants. The normal app uses an independent non-owner, non-superuser runtime role and refuses incorrect roles, DDL-capable access or a missing release marker before hosting requests. Development retains its local bootstrap workflow. The dedicated migration connection file never enters the normal app.
+
+The new pr_deployment.schema_contract table is migration-owned and runtime-readable only. Existing domain rows, IDs, privacy receipts and audit evidence are preserved. Runtime receives bounded product-specific write permissions, sequence usage and no DDL or truncate permission. Grant changes are repeated from the exact source on migration; direct operator-only functions remain inaccessible. Prepare protected backups and quiesce the app before any upgrade or rollback.
+
+### Local acceptance
+
+- Release tests 106/106; dependency advisory scan found no known vulnerable NuGet packages from configured sources. Production Compose validation and independent image build passed.
+- Three predecessor products started with their original product-local database owner. Actual fictional Account signup and ready listing, Owner-created Tournament event, and Profile identity handoff/session were present before the protected upgrade. Each mode-0600 pre-migration dump restored separately. Explicit ownership transfer and role/migration one-shot services completed before opening the restricted app.
+- Normal runtime identities denied CREATE SCHEMA, CREATE TEMP TABLE, ALTER, DROP, TRUNCATE, CREATE ROLE, SET ROLE migration owner and release-marker mutation. Each app refused a privileged legacy database connection. Operator privacy requeue, protected audit/receipt changes and direct catalog lifecycle edit were denied. Runtime cannot CONNECT to maintenance or separately restored databases.
+- Verified actual Account signup and listing update, verified Owner session and Tournament event/competition/table/visibility/lifecycle updates, free-player phone registration, Profile session reuse, signed privacy erasure, two receiver acknowledgements and retained anonymous tournament history with the new roles. No fictional contact data was sent externally. Restored post-change dumps matched representative pre/post inventories and the release marker; migrations and roles reapplied idempotently.
+- Four-product responsive checks passed 1440x900, 390x844 and 844x390. Local capped catalog test (60 requests, concurrency six) passed all responses: at the 192/160 MiB app/DB caps median 99 ms, p95 202 ms, max 655 ms; at smaller 160/128 MiB caps median 101 ms, p95 693 ms, max 885 ms. The second profile is the proposed shared-droplet reserve profile. Results are fictional local observations.
+- Existing PostgreSQL maintenance databases are default-deny for runtime. Any later separately restored database in the same isolated cluster must revoke runtime/public CONNECT before the normal service starts. Recovery stacks remain private and applicable durable privacy directives must be replayed before reopening.
+
+Final candidate local image manifest sha256:6ca525197b12ad67207db6488e8c5264f8375e266d70018ffadf0be29178f8b5.
