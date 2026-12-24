@@ -1,6 +1,6 @@
 # Tournament Production-mode hosting
 
-Version 0.12.0 development candidate. Run private Sandbox certification
+Version 0.13.1 development candidate. Run private Sandbox certification
 before any Production launch. This manifest is an operational contract; it
 does not authorize DNS, live secrets, provider activation or Production changes.
 
@@ -164,3 +164,7 @@ Before upgrade stop the product app and protect a mode-0600 pre-change dump and 
 Current grant verification additionally rejects alternate session roles, schema ownership/creation anywhere in the product database, and CONNECT to other databases in its dedicated PostgreSQL cluster. The bootstrap script revokes public/runtime CONNECT and TEMP on the default postgres and template1 maintenance databases. A recovery database is operator-private and must revoke runtime/public CONNECT before the normal app starts.
 
 The private Sandbox launch exposed a PostgreSQL initialization timing race: the default socket-only health probe can succeed before the private TCP listener starts. The Production manifest now checks TCP loopback readiness and the protected role provisioner has a bounded private TCP readiness wait. Keep non-secret bootstrap scripts readable by their constrained helper (directory 0755, script/SQL 0644 inside the owner-protected deployment path). Bootstrap credentials remain 0600 and product-local.
+
+## .NET 10 LTS upgrade
+
+Use the official .NET 10 SDK and ASP.NET Core Linux images (Ubuntu-based defaults). The separately pinned product image retains non-root hosting and the existing session key ring/certificate contract. Version-lock the release image and keep the supported .NET 10 servicing patch current. The upgrade adds no service or paid dependency. Preserve existing keys and protected recovery evidence before changing application images. On an upgrade, stop the normal app and run the exact 0.13.1 migration entrypoint with the existing migration credential before recreating the app. For an approved rollback of this runtime-only change, quiesce the app, retain a protected backup and rerun the previous 0.13.0 image's migration entrypoint before opening the previous app. The marker changes; the schema does not.

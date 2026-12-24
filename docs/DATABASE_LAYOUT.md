@@ -99,3 +99,5 @@ No new schema objects. Existing migration 006 receipts/suppressions, 007 player 
 ## 0.13.0 database security contract
 
 New schema pr_deployment and table pr_deployment.schema_contract (product text primary key, version text required, migrated_at timestamptz required default CURRENT_TIMESTAMP). Introduced in 0.13.0; migration role owns schema/table; application runtime receives USAGE and SELECT only. Product schemas core, tourn, integ, audit, privacy and their existing relations, sequences and routines transfer to pocketrankings_migrator; existing IDs/data and prior documented constraints remain. pocketrankings_runtime receives explicit per-table and column writes described by DatabaseRoleSecurity.cs, schema usage and sequence usage, with no ownership, elevated role attributes, DDL, truncate, or operator-only function access. Bootstrap and deployment roles are scoped to the private PostgreSQL installation. No cross-product database access.
+
+Version 0.13.1 preserves the existing schema and grants. The one-shot migration advances only the release marker in `pr_deployment.schema_contract`; the runtime remains read-only for this contract.

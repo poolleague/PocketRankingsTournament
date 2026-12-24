@@ -1,5 +1,7 @@
 # Pocket Rankings — Tournament
 
+Runtime and test projects target .NET 10 LTS. The repository pins the .NET 10 SDK feature line in `global.json`; the official .NET 10 container can build the product without a host SDK installation.
+
 Tournament product for the Pocket Rankings platform: brackets, matches,
 and results, isolated from League per
 `PocketRankingsPlatform/PLATFORM_AGENTS.md` Section 1.
