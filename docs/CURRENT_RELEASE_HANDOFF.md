@@ -1,11 +1,11 @@
 # Current Release Handoff
 
-Last verified: 2026-12-22 (America/New_York)
+Last verified: 2026-12-23 (America/New_York)
 
 ## Active foundation
 
 - Repository: `poolleague/PocketRankingsTournament`
-- Branch: `codex/postgres-least-privilege` (stacked on `codex/privacy-delivery-v1`)
+- Branch: `codex/dotnet10-upgrade` (stacked on `codex/postgres-least-privilege`)
 - Competition-operations phase baseline: `e5907b8`
 - Launch-readiness phase baseline: `13a42d0`
 - Live-link phase baseline: `c722300`
@@ -19,7 +19,7 @@ Last verified: 2026-12-22 (America/New_York)
 
 ## Approved runtime/schema phase
 
-- ASP.NET Core MVC on .NET 8, PostgreSQL, Docker, and an isolated Compose
+- ASP.NET Core MVC on .NET 10 LTS, PostgreSQL, Docker, and an isolated Compose
   project/network.
 - Core event, local participant, optional PersonId-link, registration, bracket,
   match/result, placement, displayed-payout, and append-only audit data.
@@ -251,3 +251,14 @@ Remote preflight had 2,448 MiB available with a 2,288 MiB admission threshold; m
 Three actual mode-0600 post-migration remote backups restored with matching representative inventories and read-only release marker. Runtime could not connect to the recovery DBs. Account DB outage produced failed Account readiness and an explicit unavailable directory while the independent Website home/pricing, Tournament and Profile readiness remained available; restart recovered the catalog. Actual browser layout and keyboard checks covered 1440x900, 390x844 and 844x390. Representative mobile Lighthouse on Website directory, Account login, Profile directory and Tournament public home scored 100 in Performance, Accessibility, Best Practices and SEO. A Website label-in-name defect was corrected and re-audited.
 
 All temporary local and remote volumes, containers, networks, credential/dump directories, private proxy and temporary remote image references were removed. After cleanup the shared host had 2,433 MiB available, the seven existing League containers were up, and the private path and listener were absent. This is evidence for the private certification only; public DNS, shared ingress, persistent Production keys, real email, live payments and public promotion require separate approval.
+
+## 0.13.1 .NET 10 LTS runtime upgrade
+
+- Release tests 106/106 passed on SDK 10.0.405. NuGet audit found no known vulnerable packages from configured sources. Both Compose manifests and the exact official Linux image build were validated. Final ASP.NET Core and .NET runtimes: 10.0.16; non-root UID 1654.
+- Replaced obsolete proxy-network and password-protected PKCS#12 loading APIs. The isolated public proxy accepted valid TLS requests; an untrusted peer supplying spoofed HTTPS forwarding received a 307 redirect. Public internal-path requests were refused, and authenticated mutation with missing CSRF was rejected.
+- Applied the existing migration entrypoint to advance the migration-owned release marker from 0.13.0 to 0.13.1. No data model or grant changes. Protected mode-0600 pre/post dumps restored to separate runtime-denied databases with matching representative record inventories. The predecessor image and marker rollback then forward migration passed in the fictional fixture.
+- The actual signed Owner handoff and private entitlement decision authorized creation of a fictional event. Its authenticated Organizer session and original event survived.
+- All four products passed 1440x900, 390x844 and 844x390 browser workflow checks. The bounded fictional Website catalog read test completed 60/60 at concurrency six (12.7 ms median, 28.1 ms p95, 29.6 ms maximum). Account database outage returned readiness/catalog 503 while independent Website pricing, Profile and Tournament remained available; restarting the database restored catalog access.
+- Final local image ID: `sha256:6d280275bb3b540ebeed66795b7d1f9aa73722ce7722337e0eb553a237d5ea4d`. This upgrade has local Production-mode acceptance only. Actual remote certification and public promotion require approval of the changed candidate.
+
+A fresh Organizer handoff on .NET 10 obtained the signed private entitlement decision and retained access to the original fictional event. See the Platform readiness roadmap for the consolidated current audit evidence.
